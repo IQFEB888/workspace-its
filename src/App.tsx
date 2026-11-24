@@ -11387,6 +11387,7 @@ REGOLE TASSATIVE:
       <CommandPaletteModal
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}
+        uiStyle={uiStyle}
         subjects={subjects}
         pagesBySubject={pages}
         materialsBySubject={materials}
@@ -11503,7 +11504,12 @@ REGOLE TASSATIVE:
               subtitle: 'Apri viste Giorno, Settimana, Mese e Agenda',
               icon: '📅',
               group: 'Azioni Rapide',
-              onExecute: () => setActiveTab('calendar')
+              onExecute: () => {
+                setActiveTab('calendar');
+                if (uiStyle === 'ide' && !ideWindows.editor) {
+                  setIdeWindows(prev => ({ ...prev, editor: true }));
+                }
+              }
             },
             ...(uiStyle === 'ide'
               ? [

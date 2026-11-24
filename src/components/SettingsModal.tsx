@@ -537,7 +537,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   return (
     <div className="modal-overlay" onClick={onClose} style={{ zIndex: 1200 }}>
       <div
-        className="modal-box"
+        className="modal-box settings-modal-box"
         onClick={e => e.stopPropagation()}
         style={{
           maxWidth: '820px',
@@ -554,7 +554,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         }}
       >
         {/* Modal Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+        <div className="settings-modal-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <span style={{ fontSize: '1.5rem' }}>⚙️</span>
             <div>
@@ -584,6 +584,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         {/* Tab Switcher */}
         <div
+          className="settings-tab-bar"
           style={{
             display: 'flex',
             gap: '5px',
@@ -606,6 +607,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <button
               key={tab.id}
               type="button"
+              className={`settings-tab-btn ${activeTab === tab.id ? 'is-active' : ''}`}
               onClick={() => setActiveTab(tab.id as any)}
               style={{
                 flex: 1,

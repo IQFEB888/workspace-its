@@ -6,7 +6,7 @@ export interface CommandPaletteAction {
   title: string;
   subtitle: string;
   icon: string;
-  group: 'Azioni Rapide' | 'Schede Appunti' | 'Materie' | 'Materiali & PDF';
+  group: 'Azioni Rapide' | 'Schede Appunti' | 'Materie' | 'Materiali & PDF' | 'Layout IDE';
   shortcut?: string;
   onExecute: () => void;
 }
@@ -22,6 +22,7 @@ interface CommandPaletteModalProps {
   onJumpToPage: (subjectId: string, pageId: string) => void;
   onOpenMaterial: (subjectId: string, material: MaterialItem) => void;
   onCreateCalendarReminderFromCommand?: (rawText: string) => boolean;
+  uiStyle?: 'ide' | 'classic';
 }
 
 export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
@@ -34,8 +35,10 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   onJumpToSubject,
   onJumpToPage,
   onOpenMaterial,
-  onCreateCalendarReminderFromCommand
+  onCreateCalendarReminderFromCommand,
+  uiStyle = 'classic'
 }) => {
+  const isIde = uiStyle === 'ide';
   const [query, setQuery] = useState<string>('');
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
@@ -204,12 +207,18 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         aria-label="Command Palette"
       >
         <div className="cmd-palette-input-row">
-          <span className="cmd-palette-search-icon">⚡</span>
+          <span className="cmd-palette-search-icon" aria-hidden="true">
+            {isIde ? '>_' : '⚡'}
+          </span>
           <input
             ref={inputRef}
             type="text"
             className="cmd-palette-input"
-            placeholder="Cerca schede, materie, PDF, azioni o scrivi 'promemoria domani alle 16...' "
+            placeholder={
+              isIde
+                ? "Cerca schede, materie (>u), materiali, comandi o 'promemoria...'"
+                : "Cerca schede, materie, PDF, azioni o scrivi 'promemoria domani alle 16...' "
+            }
             value={query}
             onChange={e => setQuery(e.target.value)}
           />
@@ -253,10 +262,21 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         </div>
 
         <div className="cmd-palette-footer">
-          <span>↑↓ Selezione (Indaco)</span>
-          <span>🖱️ Hover Mouse (Turchese)</span>
-          <span>↵ Esegui</span>
-          <span>Ctrl+K Chiudi</span>
+          {isIde ? (
+            <>
+              <span>↑↓ Naviga</span>
+              <span>↵ Esegui</span>
+              <span>&gt;u Materie</span>
+              <span>ESC Chiudi</span>
+            </>
+          ) : (
+            <>
+              <span>↑↓ Selezione (Indaco)</span>
+              <span>🖱️ Hover Mouse (Turchese)</span>
+              <span>↵ Esegui</span>
+              <span>Ctrl+K Chiudi</span>
+            </>
+          )}
         </div>
       </div>
     </div>

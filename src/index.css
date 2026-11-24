@@ -7627,6 +7627,22 @@ body.ide-studio-body.ide-theme-dark {
   --ide-popover-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
   --ide-code-bg: #141416;
   --ide-ai-card-bg: #1f1f22;
+
+  /* Global token alignment so every nested component inherits IDE VS Code palette */
+  --bg-base: #1e1e1e;
+  --panel-bg: #252526;
+  --panel-border: #333333;
+  --panel-border-hover: #454545;
+  --text-primary: #ffffff;
+  --text-secondary: #cccccc;
+  --text-muted: #858585;
+  --accent-primary: #2563eb;
+  --accent-secondary: #3b82f6;
+  --accent-gradient: #2563eb;
+  --accent-surface: rgba(37, 99, 235, 0.16);
+  --accent-border: rgba(59, 130, 246, 0.48);
+  --radius-md: 6px;
+  --radius-lg: 8px;
 }
 
 .ide-studio-mode.ide-theme-light,
@@ -7650,6 +7666,22 @@ body.ide-studio-body.ide-theme-light {
   --ide-popover-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
   --ide-code-bg: #f1f5f9;
   --ide-ai-card-bg: #ffffff;
+
+  /* Global token alignment for crisp Light IDE mode */
+  --bg-base: #ffffff;
+  --panel-bg: #f8fafc;
+  --panel-border: #e2e8f0;
+  --panel-border-hover: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --accent-primary: #2563eb;
+  --accent-secondary: #3b82f6;
+  --accent-gradient: #2563eb;
+  --accent-surface: rgba(37, 99, 235, 0.1);
+  --accent-border: rgba(37, 99, 235, 0.4);
+  --radius-md: 6px;
+  --radius-lg: 8px;
 }
 
 body.ide-studio-body {
@@ -8673,7 +8705,7 @@ body.ide-studio-body::after {
   box-shadow: none !important;
 }
 
-.ide-studio-mode .editor-toolbar button,
+.ide-studio-mode .editor-toolbar button:not(.swatch-dot-btn):not(.swatch-del-badge):not(.swatch-clear-btn):not(.px-step-btn):not(.px-preset-btn):not(.editor-action-btn),
 .ide-studio-mode .editor-toolbar select {
   background: transparent !important;
   border-color: transparent !important;
@@ -8681,7 +8713,7 @@ body.ide-studio-body::after {
   border-radius: 4px !important;
 }
 
-.ide-studio-mode .editor-toolbar button:hover,
+.ide-studio-mode .editor-toolbar button:not(.swatch-dot-btn):not(.swatch-del-badge):not(.swatch-clear-btn):not(.px-step-btn):not(.px-preset-btn):not(.editor-action-btn):hover,
 .ide-studio-mode .editor-toolbar select:hover {
   background: var(--ide-hover) !important;
   color: var(--ide-text-bright) !important;
@@ -9787,26 +9819,31 @@ body.ide-studio-body::after {
   color: var(--ide-text-bright);
 }
 
-.ide-chat-input {
+.ide-chat-input,
+.ide-studio-mode #user-chat-input {
   flex: 1;
   min-width: 0;
-  height: 38px;
-  padding: 0 12px;
-  border-radius: 7px;
-  border: 1px solid var(--ide-border-light);
-  background: var(--ide-input);
-  color: var(--ide-text-bright);
-  font-size: 0.82rem;
+  height: 38px !important;
+  padding: 0 12px !important;
+  border-radius: 7px !important;
+  border: 1px solid var(--ide-border-light) !important;
+  background: var(--ide-input) !important;
+  color: var(--ide-text-bright) !important;
+  font-size: 0.82rem !important;
   outline: none;
   box-sizing: border-box;
+  box-shadow: none !important;
 }
 
-.ide-chat-input::placeholder {
-  color: var(--ide-text-muted);
+.ide-chat-input::placeholder,
+.ide-studio-mode #user-chat-input::placeholder {
+  color: var(--ide-text-muted) !important;
 }
 
-.ide-chat-input:focus {
-  border-color: var(--ide-primary);
+.ide-chat-input:focus,
+.ide-studio-mode #user-chat-input:focus {
+  border-color: var(--ide-primary) !important;
+  background: var(--ide-input) !important;
 }
 
 .ide-chat-send-btn {
@@ -9836,34 +9873,72 @@ body.ide-studio-body::after {
 }
 
 /* ============================================================================
-   UNIFIED IDE STUDIO STYLING FOR ALL MODALS, CTRL+K, MATERIALS, CALENDAR,
-   SETTINGS, FLASHCARDS & MIND MAP (SCOPED STRICTLY TO .ide-studio-mode)
+   UNIFIED IDE STUDIO STYLING v4.3.0 — 100% COVERAGE FOR ALL PANELS, MODALS,
+   CTRL+K, MATERIALS, CALENDAR (ALL 4 VIEWS), EDITOR TOOLBAR, FLASHCARDS/QUIZ,
+   MIND MAP, SETTINGS, EXPORT, SPLIT-SCREEN, CONTEXT MENU & WIDGETS
+   Strictly scoped under .ide-studio-mode so Classic mode stays 100% intact.
    ============================================================================ */
+
+/* --- 0. Thin VS Code Scrollbars across IDE Mode --- */
+.ide-studio-mode *::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.ide-studio-mode *::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ide-studio-mode *::-webkit-scrollbar-thumb {
+  background: rgba(133, 133, 133, 0.35);
+  border-radius: 4px;
+}
+
+.ide-studio-mode *::-webkit-scrollbar-thumb:hover {
+  background: rgba(133, 133, 133, 0.6);
+}
 
 /* --- 1. Unified Command Palette (Ctrl+K) --- */
 .ide-studio-mode .cmd-palette-overlay {
-  background: rgba(0, 0, 0, 0.52) !important;
-  backdrop-filter: blur(2px) !important;
-  -webkit-backdrop-filter: blur(2px) !important;
+  background: rgba(0, 0, 0, 0.56) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding-top: 9vh !important;
+}
+
+.ide-studio-mode.ide-theme-light .cmd-palette-overlay {
+  background: rgba(15, 23, 42, 0.32) !important;
 }
 
 .ide-studio-mode .cmd-palette-box {
   background: var(--ide-popover-bg) !important;
   border: 1px solid var(--ide-border-light) !important;
-  border-radius: 10px !important;
+  border-radius: 8px !important;
   box-shadow: var(--ide-popover-shadow) !important;
   color: var(--ide-text) !important;
+  overflow: hidden !important;
 }
 
 .ide-studio-mode .cmd-palette-input-row {
   background: var(--ide-sidebar) !important;
   border-bottom: 1px solid var(--ide-border) !important;
-  padding: 12px 14px !important;
+  padding: 11px 14px !important;
+  gap: 10px !important;
+}
+
+.ide-studio-mode .cmd-palette-search-icon {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  color: var(--ide-primary) !important;
+  letter-spacing: -0.04em !important;
+  user-select: none !important;
 }
 
 .ide-studio-mode .cmd-palette-input {
   color: var(--ide-text-bright) !important;
-  font-size: 0.9rem !important;
+  font-size: 0.88rem !important;
+  background: transparent !important;
 }
 
 .ide-studio-mode .cmd-palette-input::placeholder {
@@ -9875,51 +9950,1365 @@ body.ide-studio-body::after {
   border: 1px solid var(--ide-border-light) !important;
   color: var(--ide-text-muted) !important;
   border-radius: 4px !important;
+  padding: 2px 6px !important;
+  font-size: 0.66rem !important;
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
 }
 
-.ide-studio-mode .cmd-palette-item {
-  border-radius: 6px !important;
-  color: var(--ide-text) !important;
+.ide-studio-mode .cmd-palette-results {
+  background: var(--ide-bg) !important;
+  padding: 6px !important;
+  gap: 2px !important;
 }
 
+.ide-studio-mode .cmd-palette-empty {
+  color: var(--ide-text-muted) !important;
+  font-size: 0.82rem !important;
+  padding: 24px 16px !important;
+}
+
+.ide-studio-mode .cmd-palette-item {
+  border-radius: 5px !important;
+  border: 1px solid transparent !important;
+  border-left: 3px solid transparent !important;
+  background: transparent !important;
+  color: var(--ide-text) !important;
+  padding: 8px 10px !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background 0.1s ease, border-color 0.1s ease !important;
+}
+
+.ide-studio-mode .cmd-palette-item:hover:not(.is-active),
 .ide-studio-mode .cmd-palette-item.is-hovered {
   background: var(--ide-hover) !important;
-  border-color: var(--ide-border-light) !important;
+  border-color: transparent !important;
+  border-left: 3px solid var(--ide-border-light) !important;
+  box-shadow: none !important;
+  transform: none !important;
 }
 
+.ide-studio-mode .cmd-palette-item.is-active,
 .ide-studio-mode .cmd-palette-item.is-selected {
   background: var(--ide-active-row) !important;
-  border-color: var(--ide-primary) !important;
+  border-color: transparent !important;
   border-left: 3px solid var(--ide-primary) !important;
+  box-shadow: none !important;
+  transform: none !important;
 }
 
 .ide-studio-mode .cmd-palette-item-title {
   color: var(--ide-text-bright) !important;
+  font-size: 0.82rem !important;
+  font-weight: 600 !important;
 }
 
-.ide-studio-mode .cmd-palette-item-sub,
-.ide-studio-mode .cmd-palette-item-group {
+.ide-studio-mode .cmd-palette-item-sub {
   color: var(--ide-text-muted) !important;
+  font-size: 0.72rem !important;
+}
+
+.ide-studio-mode .cmd-palette-item-group {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border) !important;
+  color: var(--ide-text-muted) !important;
+  border-radius: 4px !important;
+  padding: 2px 6px !important;
+  font-size: 0.65rem !important;
+  font-weight: 600 !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+}
+
+.ide-studio-mode .cmd-palette-item.is-active .cmd-palette-item-group {
+  background: var(--ide-bg) !important;
+  border-color: var(--ide-border-light) !important;
+  color: var(--ide-text) !important;
 }
 
 .ide-studio-mode .cmd-palette-enter-badge {
   background: var(--ide-primary-btn) !important;
   color: #ffffff !important;
   border: none !important;
+  border-radius: 4px !important;
+  padding: 2px 6px !important;
+  font-size: 0.66rem !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
 }
 
 .ide-studio-mode .cmd-palette-footer {
   background: var(--ide-sidebar) !important;
   border-top: 1px solid var(--ide-border) !important;
   color: var(--ide-text-muted) !important;
+  padding: 7px 14px !important;
+  font-size: 0.68rem !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
 }
 
-/* --- 2. Unified Generic Modals, Settings Modal & Custom Dialogs --- */
+/* --- 2. Unified Materials / Slide Viewer (#materials-area & Preview Modal) --- */
+.ide-studio-mode #materials-area {
+  background: var(--ide-bg) !important;
+  color: var(--ide-text) !important;
+  padding: 16px 20px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  gap: 14px !important;
+}
+
+.ide-studio-mode .materials-header-bar {
+  background: var(--ide-sidebar) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+  padding: 10px 14px !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .materials-header-title {
+  color: var(--ide-text-bright) !important;
+  font-size: 0.86rem !important;
+  font-weight: 700 !important;
+}
+
+.ide-studio-mode .add-material-btn {
+  background: var(--ide-primary-btn) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 6px !important;
+  padding: 6px 12px !important;
+  font-size: 0.76rem !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.ide-studio-mode .add-material-btn:hover {
+  background: var(--ide-primary-btn-hover) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .material-category-title {
+  color: var(--ide-text-muted) !important;
+  border-bottom: 1px solid var(--ide-border) !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 0.7rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  padding-bottom: 6px !important;
+}
+
+.ide-studio-mode .material-card {
+  background: var(--ide-sidebar) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  color: var(--ide-text) !important;
+  padding: 12px 14px !important;
+  transform: none !important;
+  transition: border-color 0.12s ease, background 0.12s ease !important;
+}
+
+.ide-studio-mode .material-card:hover {
+  border-color: var(--ide-primary) !important;
+  background: var(--ide-hover) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .material-icon-box {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  border-radius: 6px !important;
+}
+
+.ide-studio-mode .material-name {
+  color: var(--ide-text-bright) !important;
+  font-size: 0.85rem !important;
+}
+
+.ide-studio-mode .material-sub {
+  color: var(--ide-text-muted) !important;
+}
+
+.ide-studio-mode .material-type-pill {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text) !important;
+  border-radius: 4px !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+}
+
+.ide-studio-mode .material-rename-btn,
+.ide-studio-mode .material-del-btn {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-muted) !important;
+  border-radius: 5px !important;
+}
+
+.ide-studio-mode .material-rename-btn:hover {
+  background: var(--ide-hover) !important;
+  border-color: var(--ide-primary) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .material-del-btn:hover {
+  background: rgba(239, 68, 68, 0.14) !important;
+  border-color: rgba(239, 68, 68, 0.45) !important;
+  color: #f87171 !important;
+}
+
+.ide-studio-mode .material-actions {
+  border-top: 1px solid var(--ide-border) !important;
+  padding-top: 8px !important;
+}
+
+.ide-studio-mode .material-action-btn {
+  border-radius: 5px !important;
+  font-size: 0.74rem !important;
+  font-weight: 600 !important;
+  padding: 6px 10px !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.ide-studio-mode .material-preview-btn {
+  background: var(--ide-primary-btn) !important;
+  border: 1px solid var(--ide-primary-btn) !important;
+  color: #ffffff !important;
+}
+
+.ide-studio-mode .material-preview-btn:hover {
+  background: var(--ide-primary-btn-hover) !important;
+  border-color: var(--ide-primary-btn-hover) !important;
+  color: #ffffff !important;
+}
+
+.ide-studio-mode .material-ai-btn,
+.ide-studio-mode .material-dl-btn {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .material-ai-btn:hover,
+.ide-studio-mode .material-dl-btn:hover {
+  background: var(--ide-hover) !important;
+  border-color: var(--ide-primary) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+/* PDF / Image Preview Modal */
+.ide-studio-mode .preview-modal-dialog {
+  background: var(--ide-popover-bg) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  border-radius: 8px !important;
+  box-shadow: var(--ide-popover-shadow) !important;
+  backdrop-filter: none !important;
+}
+
+.ide-studio-mode .preview-modal-header {
+  background: var(--ide-sidebar) !important;
+  border-bottom: 1px solid var(--ide-border) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .preview-modal-title {
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .preview-modal-body {
+  background: var(--ide-bg) !important;
+}
+
+/* --- 3. Unified Study Calendar (ALL 4 Views: Mese, Settimana, Giorno, Agenda + Form + Filters) --- */
+.ide-studio-mode .study-calendar-root {
+  background: var(--ide-bg) !important;
+  color: var(--ide-text) !important;
+  border-radius: 0 !important;
+  border: none !important;
+  padding: 14px 18px !important;
+  gap: 12px !important;
+}
+
+.ide-studio-mode .study-cal-toolbar {
+  background: var(--ide-sidebar) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+  padding: 10px 12px !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .study-cal-back-btn,
+.ide-studio-mode .study-cal-icon-btn,
+.ide-studio-mode .study-cal-ghost-btn,
+.ide-studio-mode .study-cal-sync-btn {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+  border-radius: 5px !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .study-cal-back-btn:hover,
+.ide-studio-mode .study-cal-icon-btn:hover,
+.ide-studio-mode .study-cal-ghost-btn:hover,
+.ide-studio-mode .study-cal-sync-btn:hover {
+  background: var(--ide-hover) !important;
+  border-color: var(--ide-primary) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .study-cal-sync-btn.is-linked {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(16, 185, 129, 0.48) !important;
+  color: var(--ide-saved) !important;
+}
+
+.ide-studio-mode .study-cal-month-switcher {
+  background: var(--ide-bg) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+  padding: 2px 4px !important;
+}
+
+.ide-studio-mode .study-cal-month-title {
+  color: var(--ide-text-bright) !important;
+  font-weight: 700 !important;
+  font-size: 0.94rem !important;
+}
+
+.ide-studio-mode .study-cal-metrics {
+  color: var(--ide-text-muted) !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+}
+
+.ide-studio-mode .study-cal-metrics strong {
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .study-cal-segmented {
+  background: var(--ide-bg) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+  padding: 2px !important;
+}
+
+.ide-studio-mode .study-cal-seg-btn {
+  color: var(--ide-text-muted) !important;
+  border-radius: 4px !important;
+  background: transparent !important;
+  font-weight: 600 !important;
+}
+
+.ide-studio-mode .study-cal-seg-btn:hover:not(.active) {
+  background: var(--ide-hover) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .study-cal-seg-btn.active {
+  background: var(--ide-primary-btn) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .study-cal-primary-btn {
+  background: var(--ide-primary-btn) !important;
+  border: none !important;
+  color: #ffffff !important;
+  border-radius: 5px !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .study-cal-primary-btn:hover {
+  background: var(--ide-primary-btn-hover) !important;
+}
+
+.ide-studio-mode .study-cal-filter-chip {
+  background: var(--ide-sidebar) !important;
+  border: 1px solid var(--ide-border) !important;
+  color: var(--ide-text) !important;
+  border-radius: 5px !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .study-cal-filter-chip:hover {
+  background: var(--ide-hover) !important;
+  border-color: var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .study-cal-filter-chip.active {
+  background: var(--ide-active-row) !important;
+  border-color: var(--ide-primary) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+/* Calendar Creation Form */
+.ide-studio-mode .study-cal-form {
+  background: var(--ide-sidebar) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .study-cal-form-title,
+.ide-studio-mode .study-cal-form-title strong {
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .study-cal-field label,
+.ide-studio-mode .study-cal-checkbox-label {
+  color: var(--ide-text-muted) !important;
+}
+
+.ide-studio-mode .study-cal-form input,
+.ide-studio-mode .study-cal-form select,
+.ide-studio-mode .study-cal-field input,
+.ide-studio-mode .study-cal-field select {
+  background: var(--ide-input) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+  border-radius: 5px !important;
+}
+
+.ide-studio-mode .study-cal-form input::placeholder {
+  color: var(--ide-text-muted) !important;
+}
+
+.ide-studio-mode .study-cal-form input:focus,
+.ide-studio-mode .study-cal-form select:focus,
+.ide-studio-mode .study-cal-field input:focus,
+.ide-studio-mode .study-cal-field select:focus {
+  border-color: var(--ide-primary) !important;
+}
+
+.ide-studio-mode .study-cal-time-group input[type="time"] {
+  min-width: 112px !important;
+}
+
+.ide-studio-mode .study-cal-time-sep {
+  color: var(--ide-text-muted) !important;
+}
+
+.ide-studio-mode .study-cal-form select option,
+.ide-studio-mode .study-cal-field select option {
+  background: var(--ide-popover-bg) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+/* Calendar Month Grid */
+.ide-studio-mode .study-cal-grid-wrap {
+  background: var(--ide-sidebar) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+  padding: 10px !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .study-cal-weekday-label {
+  color: var(--ide-text-muted) !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 0.68rem !important;
+}
+
+.ide-studio-mode .study-cal-day {
+  background: var(--ide-bg) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 5px !important;
+  color: var(--ide-text) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: border-color 0.12s ease, background 0.12s ease !important;
+}
+
+.ide-studio-mode .study-cal-day:hover {
+  background: var(--ide-hover) !important;
+  border-color: var(--ide-border-light) !important;
+}
+
+.ide-studio-mode .study-cal-day.other-month {
+  opacity: 0.45 !important;
+  background: var(--ide-sidebar) !important;
+}
+
+.ide-studio-mode .study-cal-day.is-today {
+  border-color: var(--ide-primary) !important;
+  background: var(--ide-active-row) !important;
+}
+
+.ide-studio-mode .study-cal-day.is-today .study-cal-day-num {
+  color: var(--ide-primary) !important;
+  font-weight: 800 !important;
+}
+
+.ide-studio-mode .study-cal-day.is-selected {
+  border-color: var(--ide-primary) !important;
+  box-shadow: inset 0 0 0 1px var(--ide-primary) !important;
+  background: var(--ide-active-row) !important;
+}
+
+.ide-studio-mode .study-cal-day-num {
+  color: var(--ide-text-bright) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+.ide-studio-mode .study-cal-day-count {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+  border-radius: 4px !important;
+}
+
+.ide-studio-mode .study-cal-day-more {
+  color: var(--ide-text-muted) !important;
+}
+
+.ide-studio-mode.ide-theme-light .study-cal-day-pill {
+  color: #0f172a !important;
+  font-weight: 600 !important;
+}
+
+/* Calendar Right Side Panel & Agenda View */
+.ide-studio-mode .study-cal-side-panel {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .study-cal-section-box {
+  background: var(--ide-sidebar) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  padding: 12px !important;
+}
+
+.ide-studio-mode .study-cal-section-title {
+  color: var(--ide-text-bright) !important;
+  border-bottom: 1px solid var(--ide-border) !important;
+  padding-bottom: 7px !important;
+  margin-bottom: 8px !important;
+}
+
+.ide-studio-mode .study-cal-section-title strong,
+.ide-studio-mode .study-cal-section-title span {
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .study-cal-section-count {
+  color: var(--ide-text-muted) !important;
+}
+
+.ide-studio-mode .study-cal-empty-state {
+  color: var(--ide-text-muted) !important;
+  background: var(--ide-bg) !important;
+  border: 1px dashed var(--ide-border-light) !important;
+  border-radius: 5px !important;
+}
+
+.ide-studio-mode .study-cal-event-card,
+.ide-studio-mode .study-cal-agenda-card {
+  background: var(--ide-bg) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+  color: var(--ide-text) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.ide-studio-mode .study-cal-event-card:hover,
+.ide-studio-mode .study-cal-agenda-card:hover {
+  border-color: var(--ide-border-light) !important;
+  background: var(--ide-hover) !important;
+  transform: none !important;
+}
+
+.ide-studio-mode .study-cal-event-name,
+.ide-studio-mode .study-cal-agenda-title {
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .study-cal-event-submeta,
+.ide-studio-mode .study-cal-event-note,
+.ide-studio-mode .study-cal-agenda-meta {
+  color: var(--ide-text-muted) !important;
+}
+
+.ide-studio-mode .study-cal-check-btn {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+  border-radius: 4px !important;
+}
+
+.ide-studio-mode .study-cal-event-card.is-done .study-cal-check-btn {
+  background: var(--ide-saved) !important;
+  border-color: var(--ide-saved) !important;
+  color: #ffffff !important;
+}
+
+.ide-studio-mode .study-cal-del-icon {
+  color: var(--ide-text-muted) !important;
+  border-radius: 4px !important;
+}
+
+.ide-studio-mode .study-cal-del-icon:hover {
+  background: rgba(239, 68, 68, 0.14) !important;
+  color: #f87171 !important;
+}
+
+.ide-studio-mode .study-cal-agenda-day-badge {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+  border-radius: 5px !important;
+}
+
+/* Calendar Day View (Hourly Timeline) */
+.ide-studio-mode .study-cal-day-view-header {
+  background: var(--ide-bg) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+}
+
+.ide-studio-mode .study-cal-day-view-badge {
+  color: var(--ide-primary) !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+}
+
+.ide-studio-mode .study-cal-day-view-title {
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .study-cal-hour-label {
+  color: var(--ide-text-muted) !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+}
+
+.ide-studio-mode .study-cal-hour-content {
+  background: var(--ide-bg) !important;
+  border: 1px dashed var(--ide-border) !important;
+  border-radius: 5px !important;
+}
+
+.ide-studio-mode .study-cal-hour-content:hover {
+  background: var(--ide-hover) !important;
+  border-color: var(--ide-primary) !important;
+}
+
+.ide-studio-mode .study-cal-hour-empty-hint {
+  color: var(--ide-text-muted) !important;
+}
+
+.ide-studio-mode .study-cal-hour-event-card {
+  border-radius: 5px !important;
+}
+
+.ide-studio-mode .study-cal-hour-event-top {
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .study-cal-hour-event-time,
+.ide-studio-mode .study-cal-hour-event-meta {
+  color: var(--ide-text) !important;
+}
+
+/* Calendar Week View (7-Column Board) */
+.ide-studio-mode .study-cal-week-col {
+  background: var(--ide-bg) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .study-cal-week-col:hover {
+  background: var(--ide-hover) !important;
+}
+
+.ide-studio-mode .study-cal-week-col.is-today {
+  border-color: var(--ide-primary) !important;
+  background: var(--ide-active-row) !important;
+}
+
+.ide-studio-mode .study-cal-week-col.is-selected {
+  border-color: var(--ide-primary) !important;
+  box-shadow: inset 0 0 0 1px var(--ide-primary) !important;
+}
+
+.ide-studio-mode .study-cal-week-col-head {
+  border-bottom: 1px solid var(--ide-border) !important;
+}
+
+.ide-studio-mode .study-cal-week-dow {
+  color: var(--ide-text-muted) !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+}
+
+.ide-studio-mode .study-cal-week-num {
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .study-cal-week-add-btn {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+  border-radius: 4px !important;
+}
+
+.ide-studio-mode .study-cal-week-add-btn:hover {
+  background: var(--ide-primary-btn) !important;
+  border-color: var(--ide-primary-btn) !important;
+  color: #ffffff !important;
+}
+
+.ide-studio-mode .study-cal-week-empty {
+  color: var(--ide-text-muted) !important;
+}
+
+.ide-studio-mode .study-cal-week-card {
+  border-radius: 5px !important;
+}
+
+.ide-studio-mode .study-cal-week-card-title {
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .study-cal-week-card-time,
+.ide-studio-mode .study-cal-week-card-sub {
+  color: var(--ide-text) !important;
+}
+
+/* --- 4. Unified Editor Tabs, Toolbar & Inline Editor Surfaces --- */
+.ide-studio-mode .vscode-tab {
+  border-radius: 0 !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .vscode-tab:hover {
+  transform: none !important;
+}
+
+.ide-studio-mode .vscode-tab::after {
+  display: none !important;
+}
+
+.ide-studio-mode .vscode-tab.active {
+  background: var(--ide-bg) !important;
+  color: var(--ide-text-bright) !important;
+  border-top: 2px solid var(--ide-primary) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* Hide redundant classic controls already handled by IDE pane header & status bar */
+.ide-studio-mode .toolbar-corner-toggle-btn,
+.ide-studio-mode .notes-stats-pill {
+  display: none !important;
+}
+
+.ide-studio-mode .editor-toolbar {
+  background: var(--ide-sidebar) !important;
+  border: none !important;
+  border-bottom: 1px solid var(--ide-border) !important;
+  border-radius: 0 !important;
+  margin-bottom: 0 !important;
+  padding: 5px 12px !important;
+  gap: 4px !important;
+}
+
+.ide-studio-mode .editor-toolbar button:not(.swatch-dot-btn):not(.swatch-del-badge):not(.swatch-clear-btn):not(.px-step-btn):not(.px-preset-btn):not(.editor-action-btn) {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: var(--ide-text) !important;
+  border-radius: 4px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  font-size: 0.76rem !important;
+}
+
+.ide-studio-mode .editor-toolbar button:not(.swatch-dot-btn):not(.swatch-del-badge):not(.swatch-clear-btn):not(.px-step-btn):not(.px-preset-btn):not(.editor-action-btn):hover {
+  background: var(--ide-hover) !important;
+  border-color: var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .editor-toolbar select {
+  background: var(--ide-input) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+  border-radius: 4px !important;
+  height: 26px !important;
+}
+
+.ide-studio-mode .editor-toolbar select option {
+  background: var(--ide-popover-bg) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .editor-toolbar .divider {
+  background: var(--ide-border) !important;
+}
+
+.ide-studio-mode .toolbar-px-group,
+.ide-studio-mode .toolbar-swatch-group {
+  background: var(--ide-bg) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 5px !important;
+  height: 26px !important;
+}
+
+.ide-studio-mode .toolbar-px-input {
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .toolbar-px-unit,
+.ide-studio-mode .toolbar-swatch-label {
+  color: var(--ide-text-muted) !important;
+}
+
+.ide-studio-mode .toolbar-px-presets {
+  border-left: 1px solid var(--ide-border) !important;
+}
+
+.ide-studio-mode .toolbar-px-group .px-step-btn {
+  background: var(--ide-tab-inactive) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .toolbar-px-group .px-step-btn:hover,
+.ide-studio-mode .editor-toolbar .px-preset-btn.active,
+.ide-studio-mode .editor-toolbar .px-preset-btn:hover {
+  background: var(--ide-primary-btn) !important;
+  border-color: var(--ide-primary-btn) !important;
+  color: #ffffff !important;
+}
+
+.ide-studio-mode .editor-toolbar .swatch-dot-btn {
+  border-color: var(--ide-border-light) !important;
+}
+
+.ide-studio-mode .editor-toolbar .swatch-clear-btn {
+  background: var(--ide-tab-inactive) !important;
+  color: var(--ide-text-muted) !important;
+}
+
+.ide-studio-mode .editor-toolbar .editor-action-btn.file-dl {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .editor-toolbar .editor-action-btn.drive-save {
+  background: var(--ide-primary-btn) !important;
+  border: 1px solid var(--ide-primary-btn) !important;
+  color: #ffffff !important;
+}
+
+.ide-studio-mode .editor-toolbar .editor-action-btn.drive-save:hover {
+  background: var(--ide-primary-btn-hover) !important;
+  color: #ffffff !important;
+}
+
+/* Inline Bars: Find Bar, Drawing Bar, Voice Dictation, AI Undo Banner, Split Screen, Context Menu */
+.ide-studio-mode .notes-find-bar,
+.ide-studio-mode .notes-drawing-bar,
+.ide-studio-mode .voice-dictation-bar,
+.ide-studio-mode .ai-undo-banner {
+  background: var(--ide-sidebar) !important;
+  border: none !important;
+  border-bottom: 1px solid var(--ide-border) !important;
+  border-radius: 0 !important;
+  color: var(--ide-text) !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .notes-find-bar input,
+.ide-studio-mode .voice-transcript-box {
+  background: var(--ide-input) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+  border-radius: 5px !important;
+}
+
+.ide-studio-mode .notes-find-bar button,
+.ide-studio-mode .ai-undo-banner button {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+  border-radius: 5px !important;
+}
+
+.ide-studio-mode .notes-find-bar button:hover,
+.ide-studio-mode .ai-undo-banner button:hover {
+  background: var(--ide-hover) !important;
+  border-color: var(--ide-primary) !important;
+}
+
+.ide-studio-mode .split-screen-pane {
+  background: var(--ide-bg) !important;
+  border: none !important;
+  border-left: 1px solid var(--ide-border) !important;
+  border-radius: 0 !important;
+}
+
+.ide-studio-mode .split-pane-header,
+.ide-studio-mode .split-pane-selector-row {
+  background: var(--ide-sidebar) !important;
+  border-bottom: 1px solid var(--ide-border) !important;
+}
+
+.ide-studio-mode .split-mode-btn {
+  color: var(--ide-text-muted) !important;
+  border-radius: 5px !important;
+}
+
+.ide-studio-mode .split-mode-btn.active {
+  background: var(--ide-primary-btn) !important;
+  border-color: var(--ide-primary-btn) !important;
+  color: #ffffff !important;
+}
+
+.ide-studio-mode .split-pane-select {
+  background: var(--ide-input) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+  border-radius: 5px !important;
+}
+
+.ide-studio-mode .split-note-preview {
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .custom-context-menu {
+  background: var(--ide-popover-bg) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  border-radius: 7px !important;
+  box-shadow: var(--ide-popover-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 4px !important;
+}
+
+.ide-studio-mode .custom-context-menu .context-menu-item {
+  color: var(--ide-text) !important;
+  border-radius: 4px !important;
+}
+
+.ide-studio-mode .custom-context-menu .context-menu-item:hover {
+  background: var(--ide-primary-btn) !important;
+  color: #ffffff !important;
+}
+
+/* Editor Inline Content Blocks (Code, Formula, Quote, Table) */
+.ide-studio-mode #notes-area .note-code-block {
+  background: var(--ide-code-bg) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode #notes-area .note-code-header {
+  background: var(--ide-sidebar) !important;
+  border-bottom: 1px solid var(--ide-border) !important;
+}
+
+.ide-studio-mode #notes-area .note-formula-box {
+  background: var(--ide-sidebar) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode #notes-area .note-formula-box:focus-within {
+  border-color: var(--ide-primary) !important;
+}
+
+.ide-studio-mode #notes-area .note-formula-input {
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode #notes-area blockquote {
+  border-left: 3px solid var(--ide-primary) !important;
+  background: var(--ide-sidebar) !important;
+  border-radius: 0 5px 5px 0 !important;
+}
+
+.ide-studio-mode #notes-area code {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode #notes-area pre {
+  background: var(--ide-code-bg) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+}
+
+/* --- 5. Unified Study Review (Flashcards 3D & Quiz) & Mind Map Studio --- */
+.ide-studio-mode .study-studio-modal {
+  background: var(--ide-bg) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  border-radius: 8px !important;
+  box-shadow: var(--ide-popover-shadow) !important;
+  color: var(--ide-text) !important;
+}
+
+.ide-studio-mode .study-studio-header {
+  background: var(--ide-sidebar) !important;
+  border-bottom: 1px solid var(--ide-border) !important;
+}
+
+.ide-studio-mode .study-history-sidebar,
+.ide-studio-mode .study-studio-sidebar {
+  background: var(--ide-sidebar) !important;
+  border-right: 1px solid var(--ide-border) !important;
+  color: var(--ide-text) !important;
+}
+
+.ide-studio-mode .study-sidebar-section {
+  border-bottom: 1px solid var(--ide-border) !important;
+}
+
+.ide-studio-mode .study-sidebar-heading {
+  color: var(--ide-text-muted) !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+}
+
+.ide-studio-mode .study-mini-link {
+  color: var(--ide-primary) !important;
+}
+
+.ide-studio-mode .study-subject-select {
+  background: var(--ide-input) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+  border-radius: 5px !important;
+}
+
+.ide-studio-mode .study-subject-select option {
+  background: var(--ide-popover-bg) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .study-sidebar-tip,
+.ide-studio-mode .study-sidebar-empty,
+.ide-studio-mode .study-page-words,
+.ide-studio-mode .study-history-meta,
+.ide-studio-mode .study-history-submeta,
+.ide-studio-mode .mindmap-header-stats {
+  color: var(--ide-text-muted) !important;
+}
+
+.ide-studio-mode .study-page-picker-row {
+  background: var(--ide-bg) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 5px !important;
+}
+
+.ide-studio-mode .study-page-picker-row:hover {
+  background: var(--ide-hover) !important;
+  border-color: var(--ide-border-light) !important;
+}
+
+.ide-studio-mode .study-page-picker-row.is-checked {
+  background: var(--ide-active-row) !important;
+  border-color: var(--ide-primary) !important;
+}
+
+.ide-studio-mode .study-page-checkbox {
+  accent-color: var(--ide-primary-btn) !important;
+}
+
+.ide-studio-mode .study-page-quick-btn,
+.ide-studio-mode .study-history-title,
+.ide-studio-mode .study-session-banner-title,
+.ide-studio-mode .study-idle-guide h4,
+.ide-studio-mode .study-generating-state h4 {
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .study-history-item {
+  background: var(--ide-bg) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .study-history-item:hover {
+  background: var(--ide-hover) !important;
+  border-color: var(--ide-border-light) !important;
+}
+
+.ide-studio-mode .study-history-item.active {
+  background: var(--ide-active-row) !important;
+  border-color: var(--ide-primary) !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .study-history-model-tag {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text) !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+}
+
+.ide-studio-mode .study-main-stage,
+.ide-studio-mode .study-studio-main,
+.ide-studio-mode .mindmap-main-stage {
+  background: var(--ide-bg) !important;
+  color: var(--ide-text) !important;
+}
+
+.ide-studio-mode .study-session-banner {
+  background: var(--ide-sidebar) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+}
+
+.ide-studio-mode .study-session-banner-sub,
+.ide-studio-mode .study-idle-guide p,
+.ide-studio-mode .study-idle-history-hint,
+.ide-studio-mode .study-generating-state p {
+  color: var(--ide-text-muted) !important;
+}
+
+.ide-studio-mode .study-seg-group {
+  background: var(--ide-bg) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+}
+
+.ide-studio-mode .study-seg-btn {
+  color: var(--ide-text-muted) !important;
+  border-radius: 4px !important;
+}
+
+.ide-studio-mode .study-seg-btn.active {
+  background: var(--ide-primary-btn) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .study-pill-badge {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+  border-radius: 5px !important;
+}
+
+.ide-studio-mode .study-model-chip {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border: 1px solid rgba(16, 185, 129, 0.42) !important;
+  color: var(--ide-saved) !important;
+  border-radius: 5px !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+}
+
+.ide-studio-mode .study-fullscreen-btn {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+  border-radius: 5px !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .study-fullscreen-btn:hover,
+.ide-studio-mode .study-fullscreen-btn.is-active {
+  background: var(--ide-primary-btn) !important;
+  border-color: var(--ide-primary-btn) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .study-ai-boost-btn {
+  background: var(--ide-primary-btn) !important;
+  border: none !important;
+  color: #ffffff !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .study-ai-boost-btn:hover {
+  background: var(--ide-primary-btn-hover) !important;
+}
+
+.ide-studio-mode .study-nav-btn,
+.ide-studio-mode .mindmap-toolbar button {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+  border-radius: 5px !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .study-nav-btn:hover,
+.ide-studio-mode .mindmap-toolbar button:hover {
+  background: var(--ide-hover) !important;
+  border-color: var(--ide-primary) !important;
+}
+
+.ide-studio-mode .study-dot-btn {
+  background: var(--ide-sidebar) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text) !important;
+  border-radius: 5px !important;
+  transform: none !important;
+}
+
+.ide-studio-mode .study-dot-btn.is-current {
+  box-shadow: 0 0 0 2px var(--ide-primary) !important;
+  border-color: var(--ide-primary) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+/* Flat crisp 3D Flashcards & Quiz cards (no purple/indigo radial glow) */
+.ide-studio-mode .flashcard-face {
+  background: var(--ide-sidebar) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  border-radius: 8px !important;
+  box-shadow: var(--ide-popover-shadow) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .flashcard-back {
+  background: var(--ide-sidebar) !important;
+  border-color: var(--ide-primary) !important;
+}
+
+.ide-studio-mode .flashcard-face.is-status-known {
+  border: 2px solid #10b981 !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .flashcard-face.is-status-review {
+  border: 2px solid #f59e0b !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .flashcard-tag {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-primary) !important;
+  border-radius: 4px !important;
+}
+
+.ide-studio-mode .flashcard-body-text {
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .flashcard-hint {
+  color: var(--ide-text-muted) !important;
+}
+
+.ide-studio-mode .quiz-question-card {
+  background: var(--ide-sidebar) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  border-radius: 8px !important;
+  color: var(--ide-text-bright) !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .quiz-option-btn {
+  background: var(--ide-sidebar) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .quiz-option-btn:hover:not(:disabled) {
+  background: var(--ide-hover) !important;
+  border-color: var(--ide-primary) !important;
+}
+
+.ide-studio-mode .quiz-opt-letter {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+  border-radius: 4px !important;
+}
+
+.ide-studio-mode .quiz-feedback-box {
+  background: var(--ide-sidebar) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text) !important;
+  border-radius: 6px !important;
+}
+
+/* Mind Map Canvas & Editor Inspector */
+.ide-studio-mode .mindmap-canvas-viewport {
+  background-color: var(--ide-code-bg) !important;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.22) 1px, transparent 1px) !important;
+  background-size: 20px 20px !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+}
+
+.ide-studio-mode .mindmap-edit-toggle-btn {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+  border-radius: 5px !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .mindmap-edit-toggle-btn.is-active {
+  background: var(--ide-primary-btn) !important;
+  border-color: var(--ide-primary-btn) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .mindmap-detail-bar,
+.ide-studio-mode .mindmap-editor-inspector {
+  background: var(--ide-sidebar) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+  color: var(--ide-text) !important;
+}
+
+.ide-studio-mode .mindmap-detail-title {
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .mindmap-inspector-field span,
+.ide-studio-mode .mindmap-ctrl-label {
+  color: var(--ide-text-muted) !important;
+}
+
+.ide-studio-mode .mindmap-inspector-field input {
+  background: var(--ide-input) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+  border-radius: 5px !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .mindmap-size-btn {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text) !important;
+  border-radius: 4px !important;
+}
+
+.ide-studio-mode .mindmap-size-btn.is-active {
+  background: var(--ide-primary-btn) !important;
+  border-color: var(--ide-primary-btn) !important;
+  color: #ffffff !important;
+}
+
+/* --- 6. Unified Modals, SettingsModal, ExportDispensa, Weather, Drive & Widgets Dock --- */
 .ide-studio-mode .modal-overlay {
-  background: rgba(0, 0, 0, 0.56) !important;
-  backdrop-filter: blur(2px) !important;
-  -webkit-backdrop-filter: blur(2px) !important;
+  background: rgba(0, 0, 0, 0.58) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.ide-studio-mode.ide-theme-light .modal-overlay {
+  background: rgba(15, 23, 42, 0.34) !important;
 }
 
 .ide-studio-mode .modal-box,
@@ -9927,7 +11316,7 @@ body.ide-studio-body::after {
 .ide-studio-mode .export-dispensa-modal {
   background: var(--ide-popover-bg) !important;
   border: 1px solid var(--ide-border-light) !important;
-  border-radius: 10px !important;
+  border-radius: 8px !important;
   box-shadow: var(--ide-popover-shadow) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -9940,8 +11329,10 @@ body.ide-studio-body::after {
   color: var(--ide-text-bright) !important;
 }
 
-.ide-studio-mode .modal-header {
+.ide-studio-mode .modal-header,
+.ide-studio-mode .settings-modal-header {
   border-bottom: 1px solid var(--ide-border) !important;
+  padding-bottom: 12px !important;
 }
 
 .ide-studio-mode .modal-close {
@@ -9964,7 +11355,7 @@ body.ide-studio-body::after {
   background: var(--ide-input) !important;
   border: 1px solid var(--ide-border-light) !important;
   color: var(--ide-text-bright) !important;
-  border-radius: 6px !important;
+  border-radius: 5px !important;
 }
 
 .ide-studio-mode .modal-save-btn,
@@ -9974,19 +11365,32 @@ body.ide-studio-body::after {
   color: #ffffff !important;
   border-radius: 6px !important;
   box-shadow: none !important;
+  transform: none !important;
 }
 
 .ide-studio-mode .modal-save-btn:hover,
 .ide-studio-mode .export-primary-btn:hover {
   background: var(--ide-primary-btn-hover) !important;
+  transform: none !important;
 }
 
 .ide-studio-mode .dialog-btn,
-.ide-studio-mode .export-secondary-btn {
+.ide-studio-mode .export-secondary-btn,
+.ide-studio-mode .export-theme-pill {
   background: var(--ide-tab-inactive) !important;
   border: 1px solid var(--ide-border-light) !important;
   color: var(--ide-text-bright) !important;
   border-radius: 6px !important;
+}
+
+.ide-studio-mode .export-theme-pill.active {
+  background: var(--ide-active-row) !important;
+  border-color: var(--ide-primary) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .export-check-label {
+  color: var(--ide-text) !important;
 }
 
 .ide-studio-mode .dialog-btn:hover,
@@ -9995,11 +11399,35 @@ body.ide-studio-body::after {
   border-color: var(--ide-primary) !important;
 }
 
-/* SettingsModal Light Mode & Flat IDE Polish */
+/* SettingsModal Unified Tabs & Style Switcher */
+.ide-studio-mode .settings-tab-bar {
+  background: var(--ide-bg) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+  padding: 3px !important;
+}
+
+.ide-studio-mode .settings-tab-btn {
+  background: transparent !important;
+  color: var(--ide-text-muted) !important;
+  border-radius: 4px !important;
+  font-size: 0.77rem !important;
+}
+
+.ide-studio-mode .settings-tab-btn:hover:not(.is-active) {
+  background: var(--ide-hover) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .settings-tab-btn.is-active {
+  background: var(--ide-primary-btn) !important;
+  color: #ffffff !important;
+}
+
 .ide-studio-mode .settings-ui-style-section {
   background: var(--ide-bg) !important;
-  border: 1px solid var(--ide-border-light) !important;
-  border-radius: 8px !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
 }
 
 .ide-studio-mode .settings-ui-style-title,
@@ -10017,7 +11445,7 @@ body.ide-studio-body::after {
   background: var(--ide-sidebar) !important;
   border-color: var(--ide-border-light) !important;
   color: var(--ide-text) !important;
-  border-radius: 8px !important;
+  border-radius: 6px !important;
 }
 
 .ide-studio-mode .settings-style-card.is-selected {
@@ -10029,6 +11457,7 @@ body.ide-studio-body::after {
   background: var(--ide-tab-inactive) !important;
   border-color: var(--ide-border-light) !important;
   color: var(--ide-text) !important;
+  border-radius: 5px !important;
 }
 
 .ide-studio-mode .settings-ide-mode-btn.is-active {
@@ -10037,159 +11466,60 @@ body.ide-studio-body::after {
   color: #ffffff !important;
 }
 
-.ide-studio-mode.ide-theme-light .modal-box p,
-.ide-studio-mode.ide-theme-light .modal-box label,
-.ide-studio-mode.ide-theme-light .modal-box span {
-  color: inherit;
-}
-
-/* --- 3. Unified Materials / Slide Viewer (#materials-area) --- */
-.ide-studio-mode #materials-area {
-  background: var(--ide-bg) !important;
-  color: var(--ide-text) !important;
-  padding: 18px 24px !important;
-  border: none !important;
-  border-radius: 0 !important;
-}
-
-.ide-studio-mode .material-card {
+/* Workspace Widgets Dock */
+.ide-studio-mode .workspace-widget-dock {
   background: var(--ide-sidebar) !important;
   border: 1px solid var(--ide-border) !important;
-  border-radius: 8px !important;
-  box-shadow: none !important;
-  color: var(--ide-text) !important;
-}
-
-.ide-studio-mode .material-card:hover {
-  border-color: var(--ide-primary) !important;
-  background: var(--ide-hover) !important;
-}
-
-.ide-studio-mode .material-name,
-.ide-studio-mode .materials-header-title,
-.ide-studio-mode .material-category-title {
-  color: var(--ide-text-bright) !important;
-}
-
-.ide-studio-mode .add-material-btn {
-  background: var(--ide-primary-btn) !important;
-  color: #ffffff !important;
-  border: none !important;
-  border-radius: 6px !important;
-  box-shadow: none !important;
-}
-
-.ide-studio-mode .add-material-btn:hover {
-  background: var(--ide-primary-btn-hover) !important;
-}
-
-/* --- 4. Unified Study Calendar Panel --- */
-.ide-studio-mode .study-calendar-root {
-  background: var(--ide-bg) !important;
-  color: var(--ide-text) !important;
   border-radius: 0 !important;
-  border: none !important;
-  padding: 14px 18px !important;
-}
-
-.ide-studio-mode .study-cal-toolbar,
-.ide-studio-mode .study-cal-side-panel,
-.ide-studio-mode .study-cal-day-cell,
-.ide-studio-mode .study-cal-event-card,
-.ide-studio-mode .study-cal-week-col,
-.ide-studio-mode .study-cal-agenda-card {
-  background: var(--ide-sidebar) !important;
-  border-color: var(--ide-border) !important;
-  color: var(--ide-text) !important;
   box-shadow: none !important;
 }
 
-.ide-studio-mode .study-cal-month-title,
-.ide-studio-mode .study-cal-day-num,
-.ide-studio-mode .study-cal-event-title,
-.ide-studio-mode .study-cal-side-header h4 {
+.ide-studio-mode .widget-dock-header {
+  background: var(--ide-sidebar) !important;
+  border-bottom: 1px solid var(--ide-border) !important;
+}
+
+.ide-studio-mode .widget-dock-tab {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border) !important;
+  color: var(--ide-text-muted) !important;
+  border-radius: 4px !important;
+}
+
+.ide-studio-mode .widget-dock-tab.active {
+  background: var(--ide-bg) !important;
+  border-color: var(--ide-primary) !important;
   color: var(--ide-text-bright) !important;
 }
 
-.ide-studio-mode .study-cal-back-btn,
-.ide-studio-mode .study-cal-icon-btn,
-.ide-studio-mode .study-cal-today-btn,
-.ide-studio-mode .study-cal-view-btn {
+.ide-studio-mode .widget-ctrl-btn,
+.ide-studio-mode .widget-mini-btn,
+.ide-studio-mode .widget-preset-chip,
+.ide-studio-mode .calc-key-btn {
   background: var(--ide-tab-inactive) !important;
   border: 1px solid var(--ide-border-light) !important;
-  color: var(--ide-text) !important;
-  border-radius: 6px !important;
+  color: var(--ide-text-bright) !important;
+  border-radius: 5px !important;
 }
 
-.ide-studio-mode .study-cal-view-btn.is-active,
-.ide-studio-mode .study-cal-add-btn {
+.ide-studio-mode .widget-mini-btn.accent,
+.ide-studio-mode .widget-preset-chip.active {
   background: var(--ide-primary-btn) !important;
   border-color: var(--ide-primary-btn) !important;
   color: #ffffff !important;
 }
 
-.ide-studio-mode .study-cal-day-cell.is-selected {
-  border-color: var(--ide-primary) !important;
-  background: var(--ide-active-row) !important;
-}
-
-/* --- 5. Unified Study Review (Flashcards/Quiz) & Mind Map Studio --- */
-.ide-studio-mode .study-studio-modal {
-  background: var(--ide-bg) !important;
-  border: 1px solid var(--ide-border-light) !important;
-  border-radius: 10px !important;
-  box-shadow: var(--ide-popover-shadow) !important;
-}
-
-.ide-studio-mode .study-studio-header {
-  background: var(--ide-sidebar) !important;
-  border-bottom: 1px solid var(--ide-border) !important;
-}
-
-.ide-studio-mode .study-studio-sidebar {
-  background: var(--ide-sidebar) !important;
-  border-right: 1px solid var(--ide-border) !important;
-  color: var(--ide-text) !important;
-}
-
-.ide-studio-mode .study-studio-main,
-.ide-studio-mode .mindmap-main-stage {
-  background: var(--ide-bg) !important;
-  color: var(--ide-text) !important;
-}
-
-.ide-studio-mode .study-ai-boost-btn {
-  background: var(--ide-primary-btn) !important;
-  border: none !important;
-  color: #ffffff !important;
-  border-radius: 6px !important;
-  box-shadow: none !important;
-}
-
-.ide-studio-mode .study-ai-boost-btn:hover {
-  background: var(--ide-primary-btn-hover) !important;
-}
-
-.ide-studio-mode .study-nav-btn,
-.ide-studio-mode .mindmap-toolbar button {
-  background: var(--ide-tab-inactive) !important;
+.ide-studio-mode .widget-input,
+.ide-studio-mode .widget-slot-mini-select,
+.ide-studio-mode .widget-header-pdf-select,
+.ide-studio-mode .widget-scratch-area {
+  background: var(--ide-input) !important;
   border: 1px solid var(--ide-border-light) !important;
   color: var(--ide-text-bright) !important;
-  border-radius: 6px !important;
+  border-radius: 5px !important;
 }
 
-.ide-studio-mode .study-nav-btn:hover,
-.ide-studio-mode .mindmap-toolbar button:hover {
-  background: var(--ide-hover) !important;
-  border-color: var(--ide-primary) !important;
-}
-
-.ide-studio-mode .mindmap-editor-inspector {
-  background: var(--ide-sidebar) !important;
-  border-top: 1px solid var(--ide-border) !important;
-}
-
-/* --- 6. Unified Toasts & Hide Floating Classic Version Badge in IDE Mode --- */
+/* --- 7. Toasts & Hide Floating Classic Version Badge in IDE Mode --- */
 .ide-studio-mode .app-version-badge {
   display: none !important;
 }
@@ -10198,48 +11528,72 @@ body.ide-studio-body::after {
   background: var(--ide-popover-bg) !important;
   border: 1px solid var(--ide-border-light) !important;
   color: var(--ide-text-bright) !important;
-  border-radius: 8px !important;
+  border-radius: 6px !important;
   box-shadow: var(--ide-popover-shadow) !important;
   backdrop-filter: none !important;
 }
 
-/* Crisp Light-mode contrast inside inline-styled Settings & generic modals */
+/* --- 8. Crisp Light-Mode Contrast Overrides for Inline-Styled Legacy Modals --- */
 .ide-studio-mode.ide-theme-light .modal-box,
 .ide-studio-mode.ide-theme-light .weather-modal-dialog {
   color: #0f172a !important;
 }
 
-.ide-studio-mode.ide-theme-light .modal-box button:not(.modal-save-btn):not(.export-primary-btn):not(.settings-ide-mode-btn.is-active):not([style*="6366f1"]):not([style*="4f46e5"]):not([style*="2563eb"]) {
+.ide-studio-mode.ide-theme-light .settings-modal-box div[style*="rgba(255, 255, 255, 0.03)"],
+.ide-studio-mode.ide-theme-light .settings-modal-box div[style*="rgba(255, 255, 255, 0.04)"],
+.ide-studio-mode.ide-theme-light .settings-modal-box div[style*="rgba(0, 0, 0, 0.35)"],
+.ide-studio-mode.ide-theme-light .settings-modal-box div[style*="rgba(0, 0, 0, 0.3)"] {
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+
+.ide-studio-mode.ide-theme-light .modal-box button:not(.modal-save-btn):not(.export-primary-btn):not(.settings-tab-btn.is-active):not(.settings-ide-mode-btn.is-active):not(.study-seg-btn.active):not(.study-ai-boost-btn):not(.study-fullscreen-btn.is-active):not(.mindmap-edit-toggle-btn.is-active):not(.mindmap-size-btn.is-active):not([style*="6366f1"]):not([style*="4f46e5"]):not([style*="2563eb"]) {
   color: #1e293b !important;
 }
 
+.ide-studio-mode.ide-theme-light .settings-modal-box button:not(.settings-tab-btn.is-active):not(.settings-ide-mode-btn.is-active):not(.modal-save-btn) span:not(.settings-style-active-tag) {
+  color: #1e293b !important;
+}
+
+.ide-studio-mode.ide-theme-light .settings-modal-box button:not(.settings-tab-btn.is-active):not(.settings-ide-mode-btn.is-active):not(.modal-save-btn) {
+  border-color: #cbd5e1 !important;
+}
+
+.ide-studio-mode.ide-theme-light .modal-box [style*="#fff"],
 .ide-studio-mode.ide-theme-light .modal-box [style*="#f8fafc"],
 .ide-studio-mode.ide-theme-light .modal-box [style*="#e2e8f0"],
 .ide-studio-mode.ide-theme-light .modal-box [style*="#f1f5f9"],
+.ide-studio-mode.ide-theme-light .modal-box [style*="rgb(255, 255, 255)"],
 .ide-studio-mode.ide-theme-light .modal-box [style*="rgb(248, 250, 252)"],
+.ide-studio-mode.ide-theme-light .modal-box [style*="rgb(241, 245, 249)"],
 .ide-studio-mode.ide-theme-light .modal-box [style*="rgb(226, 232, 240)"] {
   color: #0f172a !important;
 }
 
 .ide-studio-mode.ide-theme-light .modal-box [style*="#cbd5e1"],
-.ide-studio-mode.ide-theme-light .modal-box [style*="#94a3b8"] {
-  color: #475569 !important;
+.ide-studio-mode.ide-theme-light .modal-box [style*="#94a3b8"],
+.ide-studio-mode.ide-theme-light .modal-box [style*="rgb(203, 213, 225)"],
+.ide-studio-mode.ide-theme-light .modal-box [style*="rgb(148, 163, 184)"] {
+  color: #334155 !important;
 }
 
+.ide-studio-mode.ide-theme-light .modal-box .settings-tab-btn.is-active,
 .ide-studio-mode.ide-theme-light .modal-box .settings-style-active-tag,
-.ide-studio-mode.ide-theme-light .modal-box .settings-ide-mode-btn.is-active {
+.ide-studio-mode.ide-theme-light .modal-box .settings-ide-mode-btn.is-active,
+.ide-studio-mode.ide-theme-light .modal-box .study-seg-btn.active,
+.ide-studio-mode.ide-theme-light .modal-box .study-ai-boost-btn,
+.ide-studio-mode.ide-theme-light .modal-box .modal-save-btn {
   color: #ffffff !important;
 }
 
-/* Harmonize editor toolbar groups in Light IDE mode */
-.ide-studio-mode.ide-theme-light .editor-toolbar .font-size-stepper,
-.ide-studio-mode.ide-theme-light .editor-toolbar .font-size-presets,
-.ide-studio-mode.ide-theme-light .editor-toolbar .color-palette-wrapper,
-.ide-studio-mode.ide-theme-light .editor-toolbar .toolbar-pill-group {
-  background: #f1f5f9 !important;
-  border-color: #cbd5e1 !important;
-  color: #0f172a !important;
+/* Harmonize Dark-mode inner cards inside SettingsModal too */
+.ide-studio-mode.ide-theme-dark .settings-modal-box div[style*="rgba(255, 255, 255, 0.03)"],
+.ide-studio-mode.ide-theme-dark .settings-modal-box div[style*="rgba(0, 0, 0, 0.35)"] {
+  background: #1e1e1e !important;
+  border-color: #333333 !important;
+  border-radius: 6px !important;
 }
+
 
 
 
