@@ -529,10 +529,10 @@ export const WorkspaceWidgetsDock: React.FC<WorkspaceWidgetsDockProps> = ({
             ) : (
               <div className="widget-empty-state">
                 <div style={{ fontSize: '1.5rem', marginBottom: '4px' }}>📄</div>
-                <div style={{ fontWeight: 600, color: '#e2e8f0' }}>
+                <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
                   Scegli un file dal menu a tendina in alto
                 </div>
-                <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '2px' }}>
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
                   oppure carica un PDF dal PC o incolla un link Google Drive qui sotto:
                 </div>
                 <div style={{ display: 'flex', gap: '6px', marginTop: '10px', width: '100%', maxWidth: '310px', justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -600,7 +600,7 @@ export const WorkspaceWidgetsDock: React.FC<WorkspaceWidgetsDockProps> = ({
               >
                 🔍−
               </button>
-              <span style={{ fontSize: '0.7rem', color: '#94a3b8', fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
                 {imgZoom}%
               </span>
               <button

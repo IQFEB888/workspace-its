@@ -496,40 +496,20 @@ export const StudyCalendarPanel: React.FC<StudyCalendarPanelProps> = ({
         })}
 
         {!compact && (
-          <span
-            style={{
-              marginLeft: 'auto',
-              fontSize: '0.72rem',
-              color: isGoogleCalendarConnected ? '#6ee7b7' : 'var(--text-secondary)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px'
-            }}
-          >
+          <span className={`study-cal-account-hint ${isGoogleCalendarConnected ? 'is-connected' : ''}`}>
             {isGoogleCalendarConnected
-              ? `📅 Account Calendar: ${googleCalendarEmail || 'Personale collegato'} (legge anche calendari condivisi/scuola)`
-              : '💡 Clicca "🎓 Sincronizza Scuola → Personale" per unire il calendario scolastico al tuo Gmail personale'}
+              ? `Account Calendar: ${googleCalendarEmail || 'Personale collegato'} · legge anche calendari condivisi`
+              : 'Usa "Sincronizza Scuola → Personale" per unire il calendario scolastico al tuo Gmail'}
           </span>
         )}
       </div>
 
       {/* Step-by-Step Guide: How to Sync School Google Calendar to Personal Gmail */}
       {showSchoolSyncGuide && (
-        <div
-          className="toolbar-slide-down"
-          style={{
-            padding: '12px 14px',
-            background: 'rgba(14, 165, 233, 0.1)',
-            border: '1px solid rgba(56, 189, 248, 0.35)',
-            borderRadius: '10px',
-            fontSize: '0.76rem',
-            color: '#e2e8f0',
-            lineHeight: 1.55
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-            <strong style={{ color: '#38bdf8', fontSize: '0.82rem' }}>
-              🎓 Come sincronizzare il Google Calendar Scolastico col tuo Gmail Personale (in 1 minuto)
+        <div className="toolbar-slide-down study-cal-school-guide">
+          <div className="study-cal-school-guide-head">
+            <strong>
+              Come sincronizzare il Google Calendar Scolastico col tuo Gmail Personale (in 1 minuto)
             </strong>
             <button
               type="button"
@@ -539,29 +519,29 @@ export const StudyCalendarPanel: React.FC<StudyCalendarPanelProps> = ({
               ✕ Chiudi
             </button>
           </div>
-          <p style={{ margin: '0 0 8px 0', color: '#cbd5e1' }}>
+          <p className="study-cal-school-guide-intro">
             Workspace ITS legge automaticamente sia il calendario principale sia <strong>tutti i calendari secondari/condivisi</strong> presenti nel tuo Google Calendar personale. Ti basta collegare il calendario della scuola al tuo Gmail personale con uno di questi 2 metodi:
           </p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '10px' }}>
-            <div style={{ background: 'rgba(0,0,0,0.28)', padding: '9px 11px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.08)' }}>
-              <div style={{ fontWeight: 700, color: '#6ee7b7', marginBottom: '4px' }}>
-                ✅ Metodo 1: Condivisione diretta (Consigliato & Live)
+          <div className="study-cal-school-guide-grid">
+            <div className="study-cal-school-method-card">
+              <div className="study-cal-school-method-title is-recommended">
+                Metodo 1 · Condivisione diretta (Consigliato &amp; Live)
               </div>
-              <ol style={{ margin: 0, paddingLeft: '16px', color: '#cbd5e1' }}>
-                <li>Apri <a href="https://calendar.google.com" target="_blank" rel="noopener noreferrer" style={{ color: '#38bdf8' }}>calendar.google.com</a> entrando con l&apos;<strong>account della scuola</strong>.</li>
+              <ol>
+                <li>Apri <a href="https://calendar.google.com" target="_blank" rel="noopener noreferrer">calendar.google.com</a> entrando con l&apos;<strong>account della scuola</strong>.</li>
                 <li>A sinistra sotto <em>&quot;I miei calendari&quot;</em>, passa il mouse sul tuo nome → clicca i <strong>3 puntini ⋮</strong> → <strong>Impostazioni e condivisione</strong>.</li>
                 <li>Scorri fino a <strong>&quot;Condividi con persone specifiche&quot;</strong>, clicca <strong>&quot;+ Aggiungi persone e gruppi&quot;</strong> e inserisci la tua email <strong>@gmail.com personale</strong>.</li>
-                <li>Apri la tua Gmail personale, clicca <strong>&quot;Aggiungi questo calendario&quot;</strong> nell&apos;email ricevuta e poi premi <strong>🔗 Collega Calendar Personale / ↻ Sync</strong> qui sopra!</li>
+                <li>Apri la tua Gmail personale, clicca <strong>&quot;Aggiungi questo calendario&quot;</strong> nell&apos;email ricevuta e poi premi <strong>Collega Calendar Personale / Sync</strong> qui sopra.</li>
               </ol>
             </div>
-            <div style={{ background: 'rgba(0,0,0,0.28)', padding: '9px 11px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.08)' }}>
-              <div style={{ fontWeight: 700, color: '#fcd34d', marginBottom: '4px' }}>
-                🔑 Metodo 2: Link Segreto iCal o Esporta .ics (Se la scuola blocca la condivisione)
+            <div className="study-cal-school-method-card">
+              <div className="study-cal-school-method-title is-fallback">
+                Metodo 2 · Link Segreto iCal o Esporta .ics
               </div>
-              <ol style={{ margin: 0, paddingLeft: '16px', color: '#cbd5e1' }}>
+              <ol>
                 <li>Sempre in <strong>Impostazioni e condivisione</strong> del calendario scolastico, scorri fino in fondo a <strong>&quot;Integra calendario&quot;</strong>.</li>
                 <li>Copia l&apos;<strong>&quot;Indirizzo segreto in formato iCal&quot;</strong> (oppure clicca <strong>&quot;Esporta calendario&quot;</strong> per scaricare il file <code>.ics</code>).</li>
-                <li>Nel tuo Google Calendar <strong>personale</strong>, clicca il <strong>+</strong> vicino ad <em>&quot;Altri calendari&quot;</em> → <strong>&quot;Da URL&quot;</strong> e incolla il link (oppure carica il file <code>.ics</code> qui con <strong>📥 Importa .ics</strong>).</li>
+                <li>Nel tuo Google Calendar <strong>personale</strong>, clicca il <strong>+</strong> vicino ad <em>&quot;Altri calendari&quot;</em> → <strong>&quot;Da URL&quot;</strong> e incolla il link (oppure carica il file <code>.ics</code> qui con <strong>Importa .ics</strong>).</li>
               </ol>
             </div>
           </div>
@@ -570,38 +550,18 @@ export const StudyCalendarPanel: React.FC<StudyCalendarPanelProps> = ({
 
       {/* 1-Click Activation Banner if Google Calendar API needs to be enabled on project 455460787207 */}
       {calendarApiEnableUrl && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '12px',
-            flexWrap: 'wrap',
-            padding: '10px 14px',
-            background: 'rgba(245, 158, 11, 0.14)',
-            border: '1px solid rgba(245, 158, 11, 0.45)',
-            borderRadius: '10px',
-            fontSize: '0.78rem',
-            color: '#fef3c7'
-          }}
-        >
+        <div className="study-cal-api-banner">
           <span>
-            ⚠️ <strong>Attivazione richiesta una sola volta:</strong> l&apos;API Google Calendar non è ancora attiva sul progetto Firebase <code>workspace-its-10786</code> (455460787207). Clicca il pulsante a destra, premi il tasto blu <strong>&quot;Abilita / Enable&quot;</strong> nella pagina Google Cloud e poi riprova!
+            <strong>Attivazione richiesta una sola volta:</strong> l&apos;API Google Calendar non è ancora attiva sul progetto Firebase <code>workspace-its-10786</code> (455460787207). Clicca il pulsante a destra, premi <strong>&quot;Abilita / Enable&quot;</strong> nella pagina Google Cloud e poi riprova.
           </span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div className="study-cal-api-banner-actions">
             <a
               href={calendarApiEnableUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="study-cal-primary-btn"
-              style={{
-                textDecoration: 'none',
-                background: '#f59e0b',
-                color: '#09090b',
-                fontWeight: 700
-              }}
+              className="study-cal-primary-btn study-cal-api-enable-btn"
             >
-              ⚡ Abilita Google Calendar API ↗
+              Abilita Google Calendar API ↗
             </a>
             <button
               type="button"
@@ -778,20 +738,28 @@ export const StudyCalendarPanel: React.FC<StudyCalendarPanelProps> = ({
                             <div
                               key={ev.id}
                               className={`study-cal-hour-event-card ${ev.completed ? 'is-done' : ''}`}
-                              style={{
-                                borderLeft: `4px solid ${meta.color}`,
-                                background: meta.badgeBg
-                              }}
+                              style={
+                                {
+                                  '--cal-cat-color': meta.color,
+                                  '--cal-cat-bg': meta.badgeBg
+                                } as React.CSSProperties
+                              }
                               onClick={e => e.stopPropagation()}
                             >
                               <div className="study-cal-hour-event-top">
-                                <strong>{ev.title}</strong>
-                                <span className="study-cal-hour-event-time">
+                                <span className="study-cal-hour-event-title-wrap">
+                                  <span
+                                    className="study-cal-cat-dot"
+                                    style={{ backgroundColor: meta.color }}
+                                  />
+                                  <strong>{ev.title}</strong>
+                                </span>
+                                <span className="study-cal-hour-event-time tabular-nums">
                                   {ev.startTime} – {ev.endTime}
                                 </span>
                               </div>
                               <div className="study-cal-hour-event-meta">
-                                <span>📚 {ev.subject}</span>
+                                <span>{ev.subject}</span>
                                 <span>·</span>
                                 <span style={{ color: meta.color }}>{meta.label}</span>
                                 {ev.description && (
@@ -858,13 +826,21 @@ export const StudyCalendarPanel: React.FC<StudyCalendarPanelProps> = ({
                             <div
                               key={ev.id}
                               className={`study-cal-week-card ${ev.completed ? 'is-done' : ''}`}
-                              style={{
-                                borderLeft: `3px solid ${meta.color}`,
-                                background: meta.badgeBg
-                              }}
+                              style={
+                                {
+                                  '--cal-cat-color': meta.color,
+                                  '--cal-cat-bg': meta.badgeBg
+                                } as React.CSSProperties
+                              }
                             >
-                              <div className="study-cal-week-card-time">
-                                {ev.startTime} – {ev.endTime}
+                              <div className="study-cal-week-card-time tabular-nums">
+                                <span
+                                  className="study-cal-cat-dot"
+                                  style={{ backgroundColor: meta.color }}
+                                />
+                                <span>
+                                  {ev.startTime} – {ev.endTime}
+                                </span>
                               </div>
                               <div className="study-cal-week-card-title">{ev.title}</div>
                               <div className="study-cal-week-card-sub">{ev.subject}</div>
@@ -920,18 +896,19 @@ export const StudyCalendarPanel: React.FC<StudyCalendarPanelProps> = ({
                           <div
                             key={ev.id}
                             className={`study-cal-day-pill ${ev.completed ? 'is-done' : ''}`}
-                            style={{
-                              backgroundColor: meta.badgeBg,
-                              borderColor: `${meta.color}44`,
-                              color: '#f8fafc'
-                            }}
+                            style={
+                              {
+                                '--cal-cat-color': meta.color,
+                                '--cal-cat-bg': meta.badgeBg
+                              } as React.CSSProperties
+                            }
                             title={`${ev.startTime} · ${ev.title} (${ev.subject})`}
                           >
                             <span
                               className="study-cal-cat-dot"
                               style={{ backgroundColor: meta.color }}
                             />
-                            <span className="study-cal-pill-time">{ev.startTime}</span>
+                            <span className="study-cal-pill-time tabular-nums">{ev.startTime}</span>
                             <span className="study-cal-pill-text">{ev.title}</span>
                           </div>
                         );

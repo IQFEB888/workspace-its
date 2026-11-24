@@ -592,7 +592,7 @@ export function compressImageFromBlob(
 // APP VERSION & PROGRAMMABLE KEYBOARD SHORTCUTS
 // ============================================================================
 
-export const APP_VERSION = 'v4.3.0';
+export const APP_VERSION = 'v4.4.0';
 
 export interface ShortcutDefinition {
   id:

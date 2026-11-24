@@ -14,6 +14,7 @@ import {
   applyIdeLayoutPreset,
   detectActiveIdePreset,
   groupPagesByFolder,
+  reorderIdeFolders,
   computeIdeGridPlacement,
   computeNoteWordCount,
   getSubjectDotColor
@@ -174,4 +175,29 @@ test('computeIdeGridPlacement solves 3-col, stacked, tabbed, collapsed rail, and
   assert.equal(max.placements.explorer.visible, false);
   assert.equal(max.placements.chat.visible, false);
 });
+
+test('reorderIdeFolders moves folders cleanly before or after target and groupPagesByFolder preserves order', () => {
+  const initial = ['Teoria', 'Esercizi', 'Esame'];
+  const movedBefore = reorderIdeFolders(initial, 'Esame', 'Teoria', 'before');
+  assert.deepEqual(movedBefore, ['Esame', 'Teoria', 'Esercizi']);
+
+  const movedAfter = reorderIdeFolders(movedBefore, 'Esame', 'Esercizi', 'after');
+  assert.deepEqual(movedAfter, ['Teoria', 'Esercizi', 'Esame']);
+
+  // No-op when dragging onto itself
+  assert.deepEqual(reorderIdeFolders(initial, 'Teoria', 'Teoria', 'before'), initial);
+
+  // groupPagesByFolder respects explicit custom order before implicit alphabetical folders
+  const pages = [
+    { id: '1', name: 'A', content: '', folder: 'Esame' },
+    { id: '2', name: 'B', content: '', folder: 'Appunti Extra' },
+    { id: '3', name: 'C', content: '', folder: 'Teoria' }
+  ];
+  const grouped = groupPagesByFolder(pages, ['Esame', 'Teoria']);
+  assert.deepEqual(
+    grouped.folders.map(f => f.name),
+    ['Esame', 'Teoria', 'Appunti Extra']
+  );
+});
+
 

@@ -349,30 +349,67 @@ export function groupPagesByFolder(
   extraFolders: string[] = []
 ): { folders: ExplorerFolderGroup[]; rootPages: PageItem[] } {
   const folderMap = new Map<string, PageItem[]>();
+  const explicitOrder: string[] = [];
+
   for (const rawName of extraFolders) {
     const clean = rawName.trim();
     if (clean && !folderMap.has(clean)) {
       folderMap.set(clean, []);
+      explicitOrder.push(clean);
     }
   }
 
   const rootPages: PageItem[] = [];
+  const implicitFolders: string[] = [];
   for (const page of pages) {
     const folderName = (page.folder || '').trim();
     if (folderName) {
-      const list = folderMap.get(folderName) || [];
-      list.push(page);
-      folderMap.set(folderName, list);
+      if (!folderMap.has(folderName)) {
+        folderMap.set(folderName, []);
+        implicitFolders.push(folderName);
+      }
+      folderMap.get(folderName)!.push(page);
     } else {
       rootPages.push(page);
     }
   }
 
-  const folders: ExplorerFolderGroup[] = Array.from(folderMap.entries())
-    .sort((a, b) => a[0].localeCompare(b[0], 'it', { sensitivity: 'base' }))
-    .map(([name, groupPages]) => ({ name, pages: groupPages }));
+  implicitFolders.sort((a, b) => a.localeCompare(b, 'it', { sensitivity: 'base' }));
+
+  const orderedNames = [...explicitOrder, ...implicitFolders];
+  const folders: ExplorerFolderGroup[] = orderedNames.map(name => ({
+    name,
+    pages: folderMap.get(name) || []
+  }));
 
   return { folders, rootPages };
+}
+
+export function reorderIdeFolders(
+  currentFolders: string[],
+  sourceFolder: string,
+  targetFolder: string,
+  position: 'before' | 'after' = 'before'
+): string[] {
+  const src = sourceFolder.trim();
+  const dst = targetFolder.trim();
+  if (!src || !dst || src === dst) return [...currentFolders];
+
+  const unique: string[] = [];
+  for (const raw of currentFolders) {
+    const clean = raw.trim();
+    if (clean && !unique.includes(clean)) unique.push(clean);
+  }
+  if (!unique.includes(src)) unique.push(src);
+  if (!unique.includes(dst)) unique.push(dst);
+
+  const withoutSrc = unique.filter(f => f !== src);
+  const dstIdx = withoutSrc.indexOf(dst);
+  if (dstIdx === -1) return unique;
+
+  const insertIdx = position === 'after' ? dstIdx + 1 : dstIdx;
+  withoutSrc.splice(insertIdx, 0, src);
+  return withoutSrc;
 }
 
 export function computeNoteWordCount(html: string): number {

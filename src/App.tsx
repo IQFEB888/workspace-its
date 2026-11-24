@@ -1939,6 +1939,19 @@ export default function App() {
     showToast(`Cartella "${clean}" rimossa (note mantenute nella root).`);
   };
 
+  const handleReorderIdeFolders = (nextOrder: string[]) => {
+    if (workspaceMode === 'shared') return;
+    const cleanOrder = nextOrder.map(f => f.trim()).filter(Boolean);
+    setIdeFoldersBySubject(prev => {
+      const next = { ...prev, [activeSubject]: cleanOrder };
+      WorkspaceService.saveLocalPreferences({ ideFoldersBySubject: next });
+      if (currentUser) {
+        WorkspaceService.saveUserPreferencesToCloud(currentUser.uid, { ideFoldersBySubject: next });
+      }
+      return next;
+    });
+  };
+
   // Drag & Drop Pane Docking Handlers
   const startIdePaneDrag = (e: React.DragEvent, paneId: IdePaneId) => {
     draggingIdePaneRef.current = paneId;
@@ -7016,6 +7029,7 @@ REGOLE TASSATIVE:
               }}
               onCreateFolder={handleCreateIdeFolder}
               onMovePageToFolder={handleMovePageToFolder}
+              onReorderFolders={handleReorderIdeFolders}
               onDeleteFolder={handleDeleteIdeFolder}
               onRenamePage={pageId => {
                 if (workspaceMode === 'shared') {
@@ -8925,9 +8939,23 @@ REGOLE TASSATIVE:
               <div id="materials-area" key="tab-materials" className="tab-panel-transition">
                 <div className="materials-header-bar">
                   <span className="materials-header-title">
-                    {workspaceMode === 'shared'
-                      ? `📁 Libreria Condivisa • ${activeRoom?.name || 'Stanza'}`
-                      : `📁 Libreria File & PDF • ${activeSubject}`}
+                    {uiStyle === 'ide' ? (
+                      <>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+                          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                        </svg>
+                        <span>
+                          {workspaceMode === 'shared'
+                            ? `Libreria Condivisa · ${activeRoom?.name || 'Stanza'}`
+                            : `Libreria File & PDF · ${activeSubject}`}
+                        </span>
+                      </>
+                    ) : workspaceMode === 'shared' ? (
+                      `📁 Libreria Condivisa • ${activeRoom?.name || 'Stanza'}`
+                    ) : (
+                      `📁 Libreria File & PDF • ${activeSubject}`
+                    )}
                   </span>
                   <div className="materials-header-actions" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                     <button className="add-material-btn" onClick={handleOpenAddMaterialModal}>
@@ -8937,7 +8965,7 @@ REGOLE TASSATIVE:
                 </div>
 
                 {Object.keys(activeGroupedMaterials).length === 0 ? (
-                  <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', padding: '16px 0' }}>
+                  <div className="materials-empty-state" style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', padding: '16px 0' }}>
                     {workspaceMode === 'shared'
                       ? 'Nessun file o PDF condiviso in questa stanza. Clicca su "+ Condividi File / Link" per caricare dispense, slide o documenti con il gruppo!'
                       : 'Nessuna risorsa salvata per questa materia. Clicca su "+ Aggiungi File / Link" per caricare dispense, PDF o link.'}
@@ -8947,31 +8975,67 @@ REGOLE TASSATIVE:
                     <div key={cat} className="material-category">
                       <div className="material-category-title">
                         <span>{cat}</span>
-                        <span style={{ opacity: 0.7, fontSize: '0.68rem' }}>{items.length} {items.length === 1 ? 'file' : 'file'}</span>
+                        <span className="tabular-nums" style={{ opacity: 0.72, fontSize: '0.68rem' }}>
+                          {items.length} {items.length === 1 ? 'file' : 'file'}
+                        </span>
                       </div>
                       <div className="materials-grid">
                         {items.map(f => {
                           const meta = getFileMeta(f.name, f.url, f.fileType);
                           const displayName = formatMaterialDisplayName(f.name);
+                          const kindKey = (meta.type || 'file').toLowerCase();
                           return (
                             <div key={f.id} className="material-card">
                               <div className="material-card-top">
                                 <div className="material-info">
                                   <div
                                     className="material-icon-box"
-                                    style={{ background: meta.color, border: `1px solid ${meta.border}` }}
+                                    data-file-kind={kindKey}
+                                    style={
+                                      uiStyle === 'ide'
+                                        ? undefined
+                                        : { background: meta.color, border: `1px solid ${meta.border}` }
+                                    }
                                   >
-                                    {meta.icon}
+                                    {uiStyle === 'ide' ? (
+                                      kindKey.includes('pdf') ? (
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+                                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                          <polyline points="14 2 14 8 20 8" />
+                                          <line x1="9" y1="15" x2="15" y2="15" />
+                                        </svg>
+                                      ) : kindKey.includes('immag') || kindKey.includes('img') ? (
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+                                          <rect x="3" y="3" width="18" height="18" rx="2" />
+                                          <circle cx="8.5" cy="8.5" r="1.5" />
+                                          <polyline points="21 15 16 10 5 21" />
+                                        </svg>
+                                      ) : kindKey.includes('link') || kindKey.includes('drive') || kindKey.includes('video') ? (
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+                                          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                                          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                                        </svg>
+                                      ) : (
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+                                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                          <polyline points="14 2 14 8 20 8" />
+                                          <line x1="16" y1="13" x2="8" y2="13" />
+                                          <line x1="16" y1="17" x2="8" y2="17" />
+                                        </svg>
+                                      )
+                                    ) : (
+                                      meta.icon
+                                    )}
                                   </div>
                                   <div className="material-text">
                                     <div className="material-name" title={f.name}>
                                       {displayName}
                                     </div>
-                                    <div className="material-sub">
+                                    <div className="material-sub tabular-nums">
                                       <span className="material-type-pill">{meta.type}</span>
                                       {f.fileSize ? (
                                         <span>
-                                          • {f.fileSize >= 1024 * 1024
+                                          · {f.fileSize >= 1024 * 1024
                                             ? `${(f.fileSize / (1024 * 1024)).toFixed(1)} MB`
                                             : `${Math.max(1, Math.round(f.fileSize / 1024))} KB`}
                                         </span>
@@ -8985,14 +9049,16 @@ REGOLE TASSATIVE:
                                     className="material-rename-btn"
                                     onClick={() => handleRenameMaterial(f)}
                                     title="Rinomina file o documento"
+                                    aria-label={`Rinomina ${displayName}`}
                                   >
-                                    ✏️
+                                    {uiStyle === 'ide' ? '✎' : '✏️'}
                                   </button>
                                   <button
                                     type="button"
                                     className="material-del-btn"
                                     onClick={() => handleDeleteMaterial(f.id)}
                                     title="Rimuovi risorsa"
+                                    aria-label={`Rimuovi ${displayName}`}
                                   >
                                     ✕
                                   </button>
@@ -9006,7 +9072,7 @@ REGOLE TASSATIVE:
                                   onClick={() => handleOpenPreview(f)}
                                   title="Visualizza anteprima documento o PDF"
                                 >
-                                  👁️ Anteprima
+                                  {uiStyle === 'ide' ? 'Anteprima' : '👁️ Anteprima'}
                                 </button>
                                 <button
                                   type="button"
@@ -9014,7 +9080,7 @@ REGOLE TASSATIVE:
                                   onClick={() => handleSelectMaterialForChat(f)}
                                   title="Chiedi spiegazioni a Gemini su questo materiale"
                                 >
-                                  🧠 Chiedi all'AI
+                                  {uiStyle === 'ide' ? "Chiedi all'AI" : "🧠 Chiedi all'AI"}
                                 </button>
                                 <a
                                   href={f.url && f.url.startsWith('http') ? (extractGoogleDriveId(f.url) ? `https://drive.google.com/file/d/${extractGoogleDriveId(f.url)}/view` : f.url) : '#'}
@@ -10084,14 +10150,14 @@ REGOLE TASSATIVE:
                 ✕
               </button>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'rgba(255,255,255,0.03)', padding: '12px', borderRadius: '12px', border: '1px solid var(--panel-border)' }}>
+            <div className="sync-profile-card" style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'rgba(255,255,255,0.03)', padding: '12px', borderRadius: '12px', border: '1px solid var(--panel-border)' }}>
               {currentUser?.photoURL ? (
                 <img src={currentUser.photoURL} alt="Avatar" style={{ width: '42px', height: '42px', borderRadius: '50%' }} />
               ) : (
                 <div style={{ width: '42px', height: '42px', borderRadius: '50%', background: 'var(--accent-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem' }}>👤</div>
               )}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                <span style={{ fontWeight: 600, fontSize: '0.9rem', color: '#fff' }}>{currentUser?.displayName || 'Utente Workspace'}</span>
+                <span style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-primary)' }}>{currentUser?.displayName || 'Utente Workspace'}</span>
                 <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{currentUser?.email}</span>
                 <span className="sync-badge-live" style={{ marginTop: '4px', width: 'fit-content' }}>
                   <span className="sync-dot"></span> Cloud Firestore Attivo
@@ -11083,7 +11149,7 @@ REGOLE TASSATIVE:
             </div>
 
             {/* Tab switch: File vs Link */}
-            <div style={{ display: 'flex', gap: '8px', background: 'rgba(0,0,0,0.3)', padding: '4px', borderRadius: '10px' }}>
+            <div className="upload-tab-bar" style={{ display: 'flex', gap: '8px', background: 'rgba(0,0,0,0.3)', padding: '4px', borderRadius: '10px' }}>
               <button
                 className={`upload-tab-btn ${addMaterialTab === 'file' ? 'active' : ''}`}
                 onClick={() => setAddMaterialTab('file')}

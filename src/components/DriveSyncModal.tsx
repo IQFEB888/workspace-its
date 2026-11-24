@@ -334,7 +334,7 @@ export const DriveSyncModal: React.FC<DriveSyncModalProps> = ({
   return (
     <div className="modal-overlay" onClick={onClose} style={{ zIndex: 1100 }}>
       <div
-        className="modal-box"
+        className="modal-box drive-sync-modal"
         onClick={e => e.stopPropagation()}
         style={{
           maxWidth: '680px',
@@ -350,14 +350,14 @@ export const DriveSyncModal: React.FC<DriveSyncModalProps> = ({
         }}
       >
         {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+        <div className="drive-sync-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '1.6rem' }}>📂</span>
+            <span style={{ fontSize: '1.5rem' }}>📂</span>
             <div>
-              <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#f8fafc' }}>
+              <h3 className="drive-sync-title" style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#f8fafc' }}>
                 Importa Materiali e PDF da Google Drive
               </h3>
-              <p style={{ margin: 0, fontSize: '0.8rem', color: '#94a3b8' }}>
+              <p className="drive-sync-subtitle" style={{ margin: 0, fontSize: '0.8rem', color: '#94a3b8' }}>
                 Destinazione: <b>{targetTitle}</b> ({workspaceMode === 'shared' ? 'Stanza Condivisa' : 'Personale'})
               </p>
             </div>
@@ -379,9 +379,10 @@ export const DriveSyncModal: React.FC<DriveSyncModalProps> = ({
         </div>
 
         {/* Tab selection */}
-        <div style={{ display: 'flex', gap: '8px', background: 'rgba(255,255,255,0.04)', padding: '5px', borderRadius: '12px', marginBottom: '16px' }}>
+        <div className="drive-sync-tabs" style={{ display: 'flex', gap: '8px', background: 'rgba(255,255,255,0.04)', padding: '5px', borderRadius: '12px', marginBottom: '16px' }}>
           <button
             type="button"
+            className={`drive-sync-tab-btn ${activeTab === 'cloud' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('cloud')}
             style={{
               flex: 1,
@@ -404,6 +405,7 @@ export const DriveSyncModal: React.FC<DriveSyncModalProps> = ({
           </button>
           <button
             type="button"
+            className={`drive-sync-tab-btn ${activeTab === 'zip' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('zip')}
             style={{
               flex: 1,
@@ -431,6 +433,7 @@ export const DriveSyncModal: React.FC<DriveSyncModalProps> = ({
           <div>
             {/* Guide card for institutional @itsrizzoli.it accounts */}
             <div
+              className="drive-sync-card"
               style={{
                 background: 'rgba(56, 189, 248, 0.08)',
                 border: '1px solid rgba(56, 189, 248, 0.25)',

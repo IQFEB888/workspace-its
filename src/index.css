@@ -8465,11 +8465,21 @@ body.ide-studio-body::after {
 }
 
 .ide-explorer-row {
+  position: relative;
   display: flex;
   align-items: center;
   border-radius: 5px;
   padding-right: 4px;
-  transition: background 0.12s ease;
+  border: 1px solid transparent;
+  transition: background 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease, opacity 0.14s ease;
+}
+
+.ide-explorer-row.is-draggable {
+  cursor: grab;
+}
+
+.ide-explorer-row.is-draggable:active {
+  cursor: grabbing;
 }
 
 .ide-explorer-row:hover {
@@ -8478,6 +8488,36 @@ body.ide-studio-body::after {
 
 .ide-explorer-row.is-active {
   background: var(--ide-active-row);
+}
+
+.ide-explorer-drag-handle {
+  width: 14px;
+  margin-left: 2px;
+  margin-right: -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  letter-spacing: -0.08em;
+  color: var(--ide-text-muted);
+  opacity: 0;
+  flex-shrink: 0;
+  user-select: none;
+  cursor: grab;
+  transition: opacity 0.12s ease, color 0.12s ease;
+}
+
+.ide-explorer-row.is-draggable:hover .ide-explorer-drag-handle,
+.ide-explorer-row.is-dragging .ide-explorer-drag-handle,
+.ide-explorer-folder-header.is-draggable:hover .ide-explorer-drag-handle,
+.ide-explorer-folder-group.is-dragging .ide-explorer-drag-handle {
+  opacity: 0.82;
+}
+
+.ide-explorer-row.is-draggable:hover .ide-explorer-drag-handle:hover,
+.ide-explorer-folder-header.is-draggable:hover .ide-explorer-drag-handle:hover {
+  color: var(--ide-text-bright);
+  opacity: 1;
 }
 
 .ide-explorer-row-main {
@@ -8493,6 +8533,14 @@ body.ide-studio-body::after {
   cursor: pointer;
   text-align: left;
   font-size: 0.78rem;
+}
+
+.ide-explorer-row.is-draggable .ide-explorer-row-main {
+  cursor: grab;
+}
+
+.ide-explorer-row.is-draggable:active .ide-explorer-row-main {
+  cursor: grabbing;
 }
 
 .ide-explorer-row.is-active .ide-explorer-row-main {
@@ -8590,9 +8638,26 @@ body.ide-studio-body::after {
   font-weight: 600;
 }
 
+.ide-explorer-tool-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.ide-explorer-tool-label svg {
+  flex-shrink: 0;
+  opacity: 0.82;
+}
+
+.ide-explorer-tool-btn.is-active .ide-explorer-tool-label svg {
+  opacity: 1;
+}
+
 .ide-explorer-count {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.67rem;
+  font-variant-numeric: tabular-nums;
   color: var(--ide-text-muted);
   padding: 1px 5px;
   border-radius: 4px;
@@ -8616,7 +8681,18 @@ body.ide-studio-body::after {
   background: var(--ide-tab-inactive);
   color: var(--ide-text);
   font-size: 0.71rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.ide-explorer-mini-footer button:hover {
+  background: var(--ide-hover);
+  border-color: var(--ide-border-light);
+  color: var(--ide-text-bright);
 }
 
 .ide-explorer-mini-footer button:hover {
@@ -9499,18 +9575,114 @@ body.ide-studio-body::after {
   flex: 1;
 }
 
-/* --- Explorer Folders Tree & Drag-to-Folder --- */
+/* --- Explorer Folders Tree & Marked Drag-and-Drop Feedback (v4.4.0) --- */
+body.ide-explorer-dragging,
+body.ide-explorer-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+
+.ide-explorer-list.is-drag-session .ide-explorer-row:not(.is-dragging) {
+  opacity: 0.72;
+}
+
+.ide-explorer-list.is-drag-session .ide-explorer-folder-group:not(.is-drop-target) {
+  border-color: rgba(59, 130, 246, 0.22);
+  background: rgba(59, 130, 246, 0.03);
+}
+
+.ide-studio-mode.ide-theme-light .ide-explorer-list.is-drag-session .ide-explorer-folder-group:not(.is-drop-target) {
+  border-color: rgba(37, 99, 235, 0.22);
+  background: rgba(37, 99, 235, 0.03);
+}
+
+.ide-explorer-root-dropzone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  margin: 0 2px 6px;
+  border-radius: 6px;
+  border: 1.5px dashed var(--ide-border-light);
+  background: var(--ide-bg);
+  color: var(--ide-text-muted);
+  font-size: 0.71rem;
+  font-weight: 600;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease;
+}
+
+.ide-explorer-root-dropzone.is-active-drop {
+  border-style: solid;
+  border-color: var(--ide-primary);
+  background: rgba(59, 130, 246, 0.16);
+  color: var(--ide-text-bright);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2), 0 6px 16px rgba(0, 0, 0, 0.28);
+  transform: scale(1.01);
+}
+
+.ide-studio-mode.ide-theme-light .ide-explorer-root-dropzone.is-active-drop {
+  background: rgba(37, 99, 235, 0.12);
+  color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16), 0 6px 14px rgba(15, 23, 42, 0.1);
+}
+
 .ide-explorer-folder-group {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 1px;
-  border-radius: 5px;
-  transition: background 0.12s ease;
+  padding: 1px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease, opacity 0.14s ease;
 }
 
 .ide-explorer-folder-group.is-drop-target {
-  background: rgba(59, 130, 246, 0.16);
-  outline: 1px dashed var(--ide-primary);
+  background: rgba(59, 130, 246, 0.16) !important;
+  border: 1.5px solid var(--ide-primary) !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2), 0 8px 20px rgba(0, 0, 0, 0.34);
+  transform: translateY(-1px);
+  z-index: 2;
+}
+
+.ide-studio-mode.ide-theme-light .ide-explorer-folder-group.is-drop-target {
+  background: rgba(37, 99, 235, 0.1) !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16), 0 6px 16px rgba(15, 23, 42, 0.1);
+}
+
+.ide-explorer-folder-group.is-dragging {
+  opacity: 0.52;
+  background: var(--ide-active-row);
+  border: 1.5px dashed var(--ide-primary);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42), 0 0 0 2px rgba(59, 130, 246, 0.22);
+}
+
+.ide-studio-mode.ide-theme-light .ide-explorer-folder-group.is-dragging {
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16), 0 0 0 2px rgba(37, 99, 235, 0.2);
+}
+
+/* Crisp Insertion Line for Folder Reordering */
+.ide-explorer-folder-group.is-drop-before::before,
+.ide-explorer-folder-group.is-drop-after::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 2px;
+  background: var(--ide-primary);
+  box-shadow: 0 0 8px rgba(59, 130, 246, 0.7);
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.ide-explorer-folder-group.is-drop-before::before {
+  top: -2px;
+}
+
+.ide-explorer-folder-group.is-drop-after::after {
+  bottom: -2px;
 }
 
 .ide-explorer-folder-header {
@@ -9518,6 +9690,15 @@ body.ide-studio-body::after {
   align-items: center;
   padding-right: 4px;
   border-radius: 5px;
+  transition: background 0.12s ease;
+}
+
+.ide-explorer-folder-header.is-draggable {
+  cursor: grab;
+}
+
+.ide-explorer-folder-header.is-draggable:active {
+  cursor: grabbing;
 }
 
 .ide-explorer-folder-header:hover {
@@ -9540,6 +9721,14 @@ body.ide-studio-body::after {
   font-weight: 600;
 }
 
+.ide-explorer-folder-header.is-draggable .ide-explorer-folder-toggle {
+  cursor: grab;
+}
+
+.ide-explorer-folder-header.is-draggable:active .ide-explorer-folder-toggle {
+  cursor: grabbing;
+}
+
 .ide-explorer-folder-caret {
   width: 12px;
   text-align: center;
@@ -9557,9 +9746,22 @@ body.ide-studio-body::after {
 
 .ide-explorer-folder-count {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 0.64rem;
   color: var(--ide-text-muted);
   padding: 0 4px;
+}
+
+.ide-explorer-drop-badge {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--ide-primary-btn);
+  color: #ffffff;
+  flex-shrink: 0;
 }
 
 .ide-explorer-folder-actions {
@@ -9603,20 +9805,40 @@ body.ide-studio-body::after {
   margin-left: 11px;
 }
 
+.ide-explorer-folder-group.is-drop-target .ide-explorer-folder-children {
+  border-left-color: var(--ide-primary);
+}
+
 .ide-explorer-folder-empty {
-  padding: 4px 8px;
-  font-size: 0.68rem;
+  padding: 5px 8px;
+  font-size: 0.69rem;
   color: var(--ide-text-muted);
   font-style: italic;
 }
 
+.ide-explorer-folder-group.is-drop-target .ide-explorer-folder-empty {
+  color: var(--ide-primary);
+  font-style: normal;
+  font-weight: 600;
+}
+
 .ide-explorer-row.is-dragging {
-  opacity: 0.45;
+  opacity: 0.62;
+  cursor: grabbing !important;
+  background: var(--ide-active-row);
+  border: 1.5px dashed var(--ide-primary);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), 0 0 0 2px rgba(59, 130, 246, 0.25);
+  transform: scale(0.985);
+}
+
+.ide-studio-mode.ide-theme-light .ide-explorer-row.is-dragging {
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16), 0 0 0 2px rgba(37, 99, 235, 0.2);
 }
 
 .ide-explorer-list.is-root-drop {
-  outline: 1px dashed var(--ide-primary);
-  outline-offset: -3px;
+  background: rgba(59, 130, 246, 0.05);
+  box-shadow: inset 0 0 0 1.5px var(--ide-primary);
+  border-radius: 5px;
 }
 
 /* --- Clean Aligned VS Code AI Chat Messages & Composer --- */
@@ -9967,13 +10189,29 @@ body.ide-studio-body::after {
   padding: 24px 16px !important;
 }
 
+.ide-studio-mode .cmd-palette-group-heading {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ide-text-muted);
+  padding: 8px 10px 4px;
+  user-select: none;
+}
+
+.ide-studio-mode .cmd-palette-group-heading:first-child {
+  padding-top: 4px;
+}
+
 .ide-studio-mode .cmd-palette-item {
   border-radius: 5px !important;
   border: 1px solid transparent !important;
-  border-left: 3px solid transparent !important;
+  border-left: 1px solid transparent !important;
   background: transparent !important;
   color: var(--ide-text) !important;
-  padding: 8px 10px !important;
+  padding: 7px 10px !important;
+  gap: 10px !important;
   box-shadow: none !important;
   transform: none !important;
   transition: background 0.1s ease, border-color 0.1s ease !important;
@@ -9982,8 +10220,7 @@ body.ide-studio-body::after {
 .ide-studio-mode .cmd-palette-item:hover:not(.is-active),
 .ide-studio-mode .cmd-palette-item.is-hovered {
   background: var(--ide-hover) !important;
-  border-color: transparent !important;
-  border-left: 3px solid var(--ide-border-light) !important;
+  border-color: var(--ide-border) !important;
   box-shadow: none !important;
   transform: none !important;
 }
@@ -9991,10 +10228,44 @@ body.ide-studio-body::after {
 .ide-studio-mode .cmd-palette-item.is-active,
 .ide-studio-mode .cmd-palette-item.is-selected {
   background: var(--ide-active-row) !important;
-  border-color: transparent !important;
-  border-left: 3px solid var(--ide-primary) !important;
+  border-color: var(--ide-primary) !important;
   box-shadow: none !important;
   transform: none !important;
+}
+
+.ide-studio-mode .cmd-palette-item-icon {
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  border-radius: 5px !important;
+  background: var(--ide-sidebar) !important;
+  border: 1px solid var(--ide-border) !important;
+  color: var(--ide-text-muted) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 0.85rem !important;
+}
+
+.ide-studio-mode .cmd-palette-item-icon[data-group="Schede Appunti"] {
+  color: var(--ide-primary) !important;
+}
+
+.ide-studio-mode .cmd-palette-item-icon[data-group="Materie"] {
+  color: #f59e0b !important;
+}
+
+.ide-studio-mode .cmd-palette-item-icon[data-group="Materiali & PDF"] {
+  color: #f43f5e !important;
+}
+
+.ide-studio-mode .cmd-palette-item-icon[data-group="Layout IDE"] {
+  color: #10b981 !important;
+}
+
+.ide-studio-mode .cmd-palette-item.is-active .cmd-palette-item-icon {
+  background: var(--ide-bg) !important;
+  border-color: var(--ide-primary) !important;
 }
 
 .ide-studio-mode .cmd-palette-item-title {
@@ -10009,8 +10280,8 @@ body.ide-studio-body::after {
 }
 
 .ide-studio-mode .cmd-palette-item-group {
-  background: var(--ide-tab-inactive) !important;
-  border: 1px solid var(--ide-border) !important;
+  background: var(--ide-sidebar) !important;
+  border: 1px solid var(--ide-border-light) !important;
   color: var(--ide-text-muted) !important;
   border-radius: 4px !important;
   padding: 2px 6px !important;
@@ -10022,7 +10293,7 @@ body.ide-studio-body::after {
 .ide-studio-mode .cmd-palette-item.is-active .cmd-palette-item-group {
   background: var(--ide-bg) !important;
   border-color: var(--ide-border-light) !important;
-  color: var(--ide-text) !important;
+  color: var(--ide-text-bright) !important;
 }
 
 .ide-studio-mode .cmd-palette-enter-badge {
@@ -10031,8 +10302,9 @@ body.ide-studio-body::after {
   border: none !important;
   border-radius: 4px !important;
   padding: 2px 6px !important;
-  font-size: 0.66rem !important;
+  font-size: 0.65rem !important;
   font-weight: 600 !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
   box-shadow: none !important;
 }
 
@@ -10043,6 +10315,17 @@ body.ide-studio-body::after {
   padding: 7px 14px !important;
   font-size: 0.68rem !important;
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  gap: 14px !important;
+}
+
+.ide-studio-mode .cmd-palette-footer kbd {
+  background: var(--ide-bg);
+  border: 1px solid var(--ide-border-light);
+  border-radius: 3px;
+  padding: 1px 4px;
+  margin-right: 4px;
+  color: var(--ide-text);
+  font-size: 0.64rem;
 }
 
 /* --- 2. Unified Materials / Slide Viewer (#materials-area & Preview Modal) --- */
@@ -10065,17 +10348,34 @@ body.ide-studio-body::after {
 
 .ide-studio-mode .materials-header-title {
   color: var(--ide-text-bright) !important;
-  font-size: 0.86rem !important;
+  font-size: 0.85rem !important;
   font-weight: 700 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.ide-studio-mode .materials-header-title svg {
+  color: var(--ide-primary);
+  flex-shrink: 0;
+}
+
+.ide-studio-mode .materials-empty-state {
+  background: var(--ide-sidebar) !important;
+  border: 1px dashed var(--ide-border-light) !important;
+  border-radius: 6px !important;
+  padding: 20px 16px !important;
+  color: var(--ide-text-muted) !important;
+  text-align: center !important;
 }
 
 .ide-studio-mode .add-material-btn {
   background: var(--ide-primary-btn) !important;
   color: #ffffff !important;
   border: none !important;
-  border-radius: 6px !important;
+  border-radius: 5px !important;
   padding: 6px 12px !important;
-  font-size: 0.76rem !important;
+  font-size: 0.75rem !important;
   font-weight: 600 !important;
   box-shadow: none !important;
   transform: none !important;
@@ -10116,34 +10416,70 @@ body.ide-studio-body::after {
 }
 
 .ide-studio-mode .material-icon-box {
-  background: var(--ide-tab-inactive) !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  background: var(--ide-bg) !important;
   border: 1px solid var(--ide-border-light) !important;
-  border-radius: 6px !important;
+  border-radius: 5px !important;
+  color: var(--ide-primary) !important;
+}
+
+.ide-studio-mode .material-icon-box[data-file-kind*="pdf"] {
+  color: #f43f5e !important;
+  background: rgba(244, 63, 94, 0.08) !important;
+  border-color: rgba(244, 63, 94, 0.28) !important;
+}
+
+.ide-studio-mode .material-icon-box[data-file-kind*="immag"],
+.ide-studio-mode .material-icon-box[data-file-kind*="img"] {
+  color: #0ea5e9 !important;
+  background: rgba(14, 165, 233, 0.08) !important;
+  border-color: rgba(14, 165, 233, 0.28) !important;
+}
+
+.ide-studio-mode .material-icon-box[data-file-kind*="drive"],
+.ide-studio-mode .material-icon-box[data-file-kind*="link"] {
+  color: #10b981 !important;
+  background: rgba(16, 185, 129, 0.08) !important;
+  border-color: rgba(16, 185, 129, 0.28) !important;
 }
 
 .ide-studio-mode .material-name {
   color: var(--ide-text-bright) !important;
-  font-size: 0.85rem !important;
+  font-size: 0.84rem !important;
+  font-weight: 600 !important;
 }
 
 .ide-studio-mode .material-sub {
   color: var(--ide-text-muted) !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 0.69rem !important;
+  gap: 5px !important;
 }
 
 .ide-studio-mode .material-type-pill {
-  background: var(--ide-tab-inactive) !important;
-  border: 1px solid var(--ide-border-light) !important;
+  background: transparent !important;
+  border: none !important;
   color: var(--ide-text) !important;
-  border-radius: 4px !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  font-weight: 700 !important;
+  font-size: 0.68rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
 }
 
 .ide-studio-mode .material-rename-btn,
 .ide-studio-mode .material-del-btn {
-  background: var(--ide-tab-inactive) !important;
+  width: 26px !important;
+  height: 26px !important;
+  background: var(--ide-bg) !important;
   border: 1px solid var(--ide-border-light) !important;
   color: var(--ide-text-muted) !important;
-  border-radius: 5px !important;
+  border-radius: 4px !important;
+  font-size: 0.74rem !important;
 }
 
 .ide-studio-mode .material-rename-btn:hover {
@@ -11593,6 +11929,777 @@ body.ide-studio-body::after {
   border-color: #333333 !important;
   border-radius: 6px !important;
 }
+
+/* ============================================================================
+   v4.4.0 COMPLETE VISUAL UNIFICATION — STUDY CALENDAR SEMANTIC CARDS/GUIDES,
+   CUSTOM DIALOGS, ADD MATERIAL / CODE / FORMULA MODALS, WEATHER, DRIVE SYNC,
+   ADMIN/BACKUP/ROOMS MODALS & AUTH GATE (DARK + LIGHT IDE STUDIO)
+   ============================================================================ */
+
+/* --- Classic Defaults for Refactored StudyCalendar Semantic Classes --- */
+.study-cal-account-hint {
+  margin-left: auto;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.study-cal-account-hint.is-connected {
+  color: #6ee7b7;
+}
+
+.study-cal-school-guide {
+  padding: 12px 14px;
+  background: rgba(14, 165, 233, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 10px;
+  font-size: 0.76rem;
+  color: #e2e8f0;
+  line-height: 1.55;
+}
+
+.study-cal-school-guide-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.study-cal-school-guide-head strong {
+  color: #38bdf8;
+  font-size: 0.82rem;
+}
+
+.study-cal-school-guide-intro {
+  margin: 0 0 8px 0;
+  color: #cbd5e1;
+}
+
+.study-cal-school-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.study-cal-school-method-card {
+  background: rgba(0, 0, 0, 0.28);
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.study-cal-school-method-title {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.study-cal-school-method-title.is-recommended {
+  color: #6ee7b7;
+}
+
+.study-cal-school-method-title.is-fallback {
+  color: #fcd34d;
+}
+
+.study-cal-school-method-card ol {
+  margin: 0;
+  padding-left: 16px;
+  color: #cbd5e1;
+}
+
+.study-cal-school-method-card a {
+  color: #38bdf8;
+}
+
+.study-cal-api-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 10px;
+  font-size: 0.78rem;
+  color: #fef3c7;
+}
+
+.study-cal-api-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.study-cal-api-enable-btn {
+  text-decoration: none;
+  background: #f59e0b !important;
+  color: #09090b !important;
+  font-weight: 700 !important;
+}
+
+.study-cal-hour-event-card {
+  border-left: 4px solid var(--cal-cat-color, #38bdf8);
+  background: var(--cal-cat-bg, rgba(56, 189, 248, 0.16));
+}
+
+.study-cal-hour-event-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.study-cal-week-card {
+  border-left: 3px solid var(--cal-cat-color, #38bdf8);
+  background: var(--cal-cat-bg, rgba(56, 189, 248, 0.16));
+}
+
+.study-cal-week-card-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.study-cal-day-pill {
+  background-color: var(--cal-cat-bg, rgba(56, 189, 248, 0.16));
+  border: 1px solid color-mix(in srgb, var(--cal-cat-color, #38bdf8) 32%, transparent);
+  color: #f8fafc;
+}
+
+/* --- Complete IDE Studio Overrides for Study Calendar (Dark + Light) --- */
+.ide-studio-mode.ide-theme-dark .study-cal-form input[type="date"],
+.ide-studio-mode.ide-theme-dark .study-cal-form input[type="time"] {
+  color-scheme: dark;
+}
+
+.ide-studio-mode.ide-theme-light .study-cal-form input[type="date"],
+.ide-studio-mode.ide-theme-light .study-cal-form input[type="time"] {
+  color-scheme: light;
+}
+
+.ide-studio-mode .study-cal-account-hint {
+  color: var(--ide-text-muted) !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.69rem;
+}
+
+.ide-studio-mode .study-cal-account-hint.is-connected {
+  color: var(--ide-saved) !important;
+}
+
+.ide-studio-mode .study-cal-school-guide {
+  background: var(--ide-sidebar) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  border-radius: 6px !important;
+  color: var(--ide-text) !important;
+}
+
+.ide-studio-mode .study-cal-school-guide-head strong {
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .study-cal-school-guide-intro,
+.ide-studio-mode .study-cal-school-method-card ol {
+  color: var(--ide-text) !important;
+}
+
+.ide-studio-mode .study-cal-school-method-card {
+  background: var(--ide-bg) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 5px !important;
+}
+
+.ide-studio-mode .study-cal-school-method-title.is-recommended {
+  color: var(--ide-saved) !important;
+}
+
+.ide-studio-mode .study-cal-school-method-title.is-fallback {
+  color: #d97706 !important;
+}
+
+.ide-studio-mode.ide-theme-dark .study-cal-school-method-title.is-fallback {
+  color: #fbbf24 !important;
+}
+
+.ide-studio-mode .study-cal-school-method-card a {
+  color: var(--ide-primary) !important;
+}
+
+.ide-studio-mode .study-cal-api-banner {
+  background: rgba(245, 158, 11, 0.1) !important;
+  border: 1px solid rgba(245, 158, 11, 0.4) !important;
+  border-radius: 6px !important;
+  color: var(--ide-text-bright) !important;
+}
+
+/* Flat 1px-bordered IDE Calendar Event Cards (Zero Thick Left Accent Stripes!) */
+.ide-studio-mode .study-cal-hour-event-card,
+.ide-studio-mode .study-cal-week-card {
+  border: 1px solid var(--ide-border-light) !important;
+  border-left: 1px solid var(--ide-border-light) !important;
+  background: var(--ide-sidebar) !important;
+  border-radius: 5px !important;
+  box-shadow: none !important;
+  transition: border-color 0.12s ease, background 0.12s ease !important;
+}
+
+.ide-studio-mode .study-cal-hour-event-card:hover,
+.ide-studio-mode .study-cal-week-card:hover {
+  border-color: var(--cal-cat-color, var(--ide-primary)) !important;
+  background: var(--ide-hover) !important;
+}
+
+.ide-studio-mode .study-cal-day-pill {
+  background: var(--ide-sidebar) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+  border-radius: 4px !important;
+  padding: 2px 5px !important;
+  font-size: 0.69rem !important;
+  font-weight: 500 !important;
+}
+
+.ide-studio-mode .study-cal-day-pill:hover {
+  border-color: var(--cal-cat-color, var(--ide-primary)) !important;
+  background: var(--ide-hover) !important;
+}
+
+.ide-studio-mode .study-cal-pill-time {
+  color: var(--ide-text-muted) !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 0.64rem !important;
+}
+
+.ide-studio-mode .study-cal-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--ide-border) !important;
+  padding-bottom: 7px !important;
+  margin-bottom: 8px !important;
+}
+
+.ide-studio-mode .study-cal-section-head .study-cal-section-title {
+  border-bottom: none !important;
+  padding-bottom: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.ide-studio-mode .study-cal-muted-count {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-variant-numeric: tabular-nums !important;
+  font-size: 0.68rem !important;
+  color: var(--ide-text-muted) !important;
+}
+
+.ide-studio-mode .study-cal-del-confirm {
+  background: #dc2626 !important;
+  border: 1px solid #dc2626 !important;
+  color: #ffffff !important;
+  border-radius: 4px !important;
+  font-size: 0.7rem !important;
+  font-weight: 600 !important;
+  padding: 3px 8px !important;
+}
+
+.ide-studio-mode .study-cal-del-confirm:hover {
+  background: #b91c1c !important;
+}
+
+/* --- Universal Custom Dialog (Rename, Delete, New Folder, Alerts) --- */
+.ide-studio-mode .dialog-overlay {
+  background: rgba(0, 0, 0, 0.56) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.ide-studio-mode.ide-theme-light .dialog-overlay {
+  background: rgba(15, 23, 42, 0.34) !important;
+}
+
+.ide-studio-mode .dialog-box {
+  background: var(--ide-popover-bg) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  border-radius: 8px !important;
+  box-shadow: var(--ide-popover-shadow) !important;
+  color: var(--ide-text) !important;
+  padding: 18px 20px !important;
+}
+
+.ide-studio-mode .dialog-header {
+  border-bottom: 1px solid var(--ide-border) !important;
+  padding-bottom: 10px !important;
+  margin-bottom: 4px !important;
+}
+
+.ide-studio-mode .dialog-title {
+  color: var(--ide-text-bright) !important;
+  font-size: 0.94rem !important;
+  font-weight: 700 !important;
+}
+
+.ide-studio-mode .dialog-desc {
+  color: var(--ide-text-muted) !important;
+  font-size: 0.8rem !important;
+  line-height: 1.5 !important;
+}
+
+.ide-studio-mode .dialog-desc b,
+.ide-studio-mode .dialog-desc strong {
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .dialog-field label {
+  color: var(--ide-text-muted) !important;
+  font-size: 0.74rem !important;
+  font-weight: 600 !important;
+}
+
+.ide-studio-mode .dialog-field input,
+.ide-studio-mode .dialog-field select {
+  background: var(--ide-input) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  border-radius: 5px !important;
+  color: var(--ide-text-bright) !important;
+  font-size: 0.82rem !important;
+  padding: 8px 10px !important;
+}
+
+.ide-studio-mode .dialog-field input:focus,
+.ide-studio-mode .dialog-field select:focus {
+  border-color: var(--ide-primary) !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .dialog-btn.primary {
+  background: var(--ide-primary-btn) !important;
+  border-color: var(--ide-primary-btn) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .dialog-btn.primary:hover {
+  background: var(--ide-primary-btn-hover) !important;
+  border-color: var(--ide-primary-btn-hover) !important;
+  color: #ffffff !important;
+}
+
+.ide-studio-mode .dialog-btn.danger {
+  background: #dc2626 !important;
+  border-color: #dc2626 !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .dialog-btn.danger:hover {
+  background: #b91c1c !important;
+  border-color: #b91c1c !important;
+  color: #ffffff !important;
+}
+
+/* --- Add Material Modal, Upload Tabs, Drop Zone, Preview Alert --- */
+.ide-studio-mode .upload-tab-bar,
+.ide-studio-mode .tabs-container {
+  background: var(--ide-bg) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+  padding: 3px !important;
+  gap: 4px !important;
+}
+
+.ide-studio-mode .upload-tab-btn,
+.ide-studio-mode .modal-box .tab-btn {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: var(--ide-text-muted) !important;
+  border-radius: 4px !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .upload-tab-btn:hover:not(.active),
+.ide-studio-mode .modal-box .tab-btn:hover:not(.active) {
+  background: var(--ide-hover) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .upload-tab-btn.active,
+.ide-studio-mode .modal-box .tab-btn.active {
+  background: var(--ide-primary-btn) !important;
+  border-color: var(--ide-primary-btn) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .drop-zone {
+  background: var(--ide-bg) !important;
+  border: 1.5px dashed var(--ide-border-light) !important;
+  border-radius: 6px !important;
+  color: var(--ide-text) !important;
+}
+
+.ide-studio-mode .drop-zone:hover {
+  border-color: var(--ide-primary) !important;
+  background: var(--ide-hover) !important;
+}
+
+.ide-studio-mode .preview-drive-alert {
+  background: var(--ide-sidebar) !important;
+  border-bottom: 1px solid var(--ide-border) !important;
+  color: var(--ide-text) !important;
+}
+
+.ide-studio-mode .preview-drive-direct-btn {
+  background: var(--ide-primary-btn) !important;
+  border: none !important;
+  color: #ffffff !important;
+  border-radius: 5px !important;
+}
+
+/* --- Code & Formula Insertion Modals --- */
+.ide-studio-mode .code-lang-pill,
+.ide-studio-mode .formula-sym-btn {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+  border-radius: 5px !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .code-lang-pill:hover,
+.ide-studio-mode .formula-sym-btn:hover {
+  background: var(--ide-hover) !important;
+  border-color: var(--ide-primary) !important;
+}
+
+.ide-studio-mode .code-lang-pill.active {
+  background: var(--ide-primary-btn) !important;
+  border-color: var(--ide-primary-btn) !important;
+  color: #ffffff !important;
+}
+
+.ide-studio-mode .formula-live-preview {
+  background: var(--ide-bg) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  border-radius: 6px !important;
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .formula-live-result {
+  color: var(--ide-primary) !important;
+}
+
+/* --- API Keys, Sync Profile Card & Backup Modals --- */
+.ide-studio-mode .sync-profile-card {
+  background: var(--ide-bg) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+}
+
+.ide-studio-mode .key-row {
+  background: var(--ide-bg) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 5px !important;
+}
+
+.ide-studio-mode .add-key-btn {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px dashed var(--ide-border-light) !important;
+  color: var(--ide-text-bright) !important;
+  border-radius: 5px !important;
+}
+
+.ide-studio-mode .add-key-btn:hover {
+  border-color: var(--ide-primary) !important;
+  background: var(--ide-hover) !important;
+}
+
+/* --- Weather Modal Complete IDE Studio Unification (Dark + Light) --- */
+.ide-studio-mode .weather-modal-dialog {
+  background: var(--ide-popover-bg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid var(--ide-border-light) !important;
+  border-radius: 8px !important;
+  box-shadow: var(--ide-popover-shadow) !important;
+  color: var(--ide-text) !important;
+}
+
+.ide-studio-mode .weather-modal-title,
+.ide-studio-mode .weather-hero-temp,
+.ide-studio-mode .weather-hero-cond,
+.ide-studio-mode .weather-metric-val,
+.ide-studio-mode .weather-hourly-temp,
+.ide-studio-mode .weather-daily-day,
+.ide-studio-mode .weather-daily-max,
+.ide-studio-mode .weather-advice-text {
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .weather-modal-subtitle,
+.ide-studio-mode .weather-hero-sub,
+.ide-studio-mode .weather-metric-label,
+.ide-studio-mode .weather-section-label,
+.ide-studio-mode .weather-hourly-time,
+.ide-studio-mode .weather-daily-cond,
+.ide-studio-mode .weather-daily-min,
+.ide-studio-mode .weather-empty-state {
+  color: var(--ide-text-muted) !important;
+}
+
+.ide-studio-mode .weather-refresh-btn,
+.ide-studio-mode .weather-city-btn,
+.ide-studio-mode .weather-gps-btn {
+  background: var(--ide-tab-inactive) !important;
+  border: 1px solid var(--ide-border-light) !important;
+  color: var(--ide-text) !important;
+  border-radius: 5px !important;
+  box-shadow: none !important;
+}
+
+.ide-studio-mode .weather-refresh-btn:hover,
+.ide-studio-mode .weather-city-btn:hover,
+.ide-studio-mode .weather-gps-btn:hover {
+  background: var(--ide-hover) !important;
+  border-color: var(--ide-primary) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .weather-city-btn.is-active {
+  background: var(--ide-primary-btn) !important;
+  border-color: var(--ide-primary-btn) !important;
+  color: #ffffff !important;
+}
+
+.ide-studio-mode .weather-hero-card {
+  background: var(--ide-sidebar) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+}
+
+.ide-studio-mode .weather-advice-card,
+.ide-studio-mode .weather-metric-card,
+.ide-studio-mode .weather-hourly-card,
+.ide-studio-mode .weather-daily-row {
+  background: var(--ide-bg) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+}
+
+.ide-studio-mode .weather-advice-label {
+  color: var(--ide-primary) !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+}
+
+/* --- Drive Sync Modal Complete IDE Studio Unification (Dark + Light) --- */
+.ide-studio-mode .drive-sync-modal {
+  background: var(--ide-popover-bg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid var(--ide-border-light) !important;
+  border-radius: 8px !important;
+  box-shadow: var(--ide-popover-shadow) !important;
+  color: var(--ide-text) !important;
+}
+
+.ide-studio-mode .drive-sync-title {
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .drive-sync-subtitle {
+  color: var(--ide-text-muted) !important;
+}
+
+.ide-studio-mode .drive-sync-tabs {
+  background: var(--ide-bg) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+  padding: 3px !important;
+}
+
+.ide-studio-mode .drive-sync-tab-btn {
+  background: transparent !important;
+  color: var(--ide-text-muted) !important;
+  border-radius: 4px !important;
+}
+
+.ide-studio-mode .drive-sync-tab-btn:hover:not(.is-active) {
+  background: var(--ide-hover) !important;
+  color: var(--ide-text-bright) !important;
+}
+
+.ide-studio-mode .drive-sync-tab-btn.is-active {
+  background: var(--ide-primary-btn) !important;
+  color: #ffffff !important;
+}
+
+.ide-studio-mode .drive-sync-card {
+  background: var(--ide-bg) !important;
+  border: 1px solid var(--ide-border) !important;
+  border-radius: 6px !important;
+}
+
+/* --- IDE Studio Auth Loading & Auth Gate Alignment --- */
+body.ide-studio-body .auth-loading-screen {
+  background: #1e1e1e;
+  color: #cccccc;
+}
+
+body.ide-studio-body.ide-theme-light .auth-loading-screen {
+  background: #ffffff;
+  color: #334155;
+}
+
+body.ide-studio-body .auth-loading-spinner {
+  border-color: rgba(59, 130, 246, 0.22);
+  border-top-color: #3b82f6;
+}
+
+body.ide-studio-body .auth-gate-container {
+  background: #1e1e1e;
+  color: #cccccc;
+}
+
+body.ide-studio-body.ide-theme-light .auth-gate-container {
+  background: #f8fafc;
+  color: #1e293b;
+}
+
+body.ide-studio-body .auth-gate-header {
+  background: #252526;
+  border-bottom: 1px solid #333333;
+  backdrop-filter: none;
+}
+
+body.ide-studio-body.ide-theme-light .auth-gate-header {
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+body.ide-studio-body.ide-theme-light .auth-gate-brand {
+  color: #0f172a;
+}
+
+body.ide-studio-body .auth-gate-card {
+  background: #252526;
+  border: 1px solid #3c3c3c;
+  border-radius: 8px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.48);
+  backdrop-filter: none;
+}
+
+body.ide-studio-body.ide-theme-light .auth-gate-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+}
+
+body.ide-studio-body .auth-gate-title {
+  color: #f8fafc;
+}
+
+body.ide-studio-body.ide-theme-light .auth-gate-title {
+  color: #0f172a;
+}
+
+body.ide-studio-body .auth-gate-subtitle,
+body.ide-studio-body .auth-gate-footer-note {
+  color: #969696;
+}
+
+body.ide-studio-body.ide-theme-light .auth-gate-subtitle,
+body.ide-studio-body.ide-theme-light .auth-gate-footer-note {
+  color: #475569;
+}
+
+body.ide-studio-body .auth-gate-feature-card {
+  background: #1e1e1e;
+  border: 1px solid #333333;
+  border-radius: 6px;
+}
+
+body.ide-studio-body.ide-theme-light .auth-gate-feature-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+body.ide-studio-body.ide-theme-light .auth-gate-feature-card .feature-title {
+  color: #0f172a;
+}
+
+body.ide-studio-body.ide-theme-light .auth-gate-feature-card .feature-desc {
+  color: #475569;
+}
+
+body.ide-studio-body .auth-gate-badge {
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  border-radius: 5px;
+  color: #93c5fd;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+}
+
+body.ide-studio-body.ide-theme-light .auth-gate-badge {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+body.ide-studio-body .auth-gate-dot {
+  background: #3b82f6;
+  box-shadow: 0 0 8px rgba(59, 130, 246, 0.65);
+}
+
+body.ide-studio-body .auth-gate-title .gradient-text {
+  background: linear-gradient(90deg, #60a5fa 0%, #3b82f6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+body.ide-studio-body.ide-theme-light .auth-gate-title .gradient-text {
+  background: linear-gradient(90deg, #2563eb 0%, #1d4ed8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+body.ide-studio-body .auth-gate-header .top-btn,
+body.ide-studio-body .auth-gate-header .top-btn-install {
+  border-radius: 5px !important;
+  background: #2d2d2d !important;
+  border: 1px solid #3c3c3c !important;
+  color: #cccccc !important;
+  box-shadow: none !important;
+}
+
+body.ide-studio-body .auth-gate-header .top-btn:hover,
+body.ide-studio-body .auth-gate-header .top-btn-install:hover {
+  background: #37373d !important;
+  border-color: #3b82f6 !important;
+  color: #ffffff !important;
+}
+
+body.ide-studio-body.ide-theme-light .auth-gate-header .top-btn,
+body.ide-studio-body.ide-theme-light .auth-gate-header .top-btn-install {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #1e293b !important;
+}
+
+body.ide-studio-body .auth-gate-google-btn {
+  border-radius: 6px !important;
+}
+
+
 
 
 
