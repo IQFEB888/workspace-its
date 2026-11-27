@@ -2,9 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { User } from 'firebase/auth';
 import { CityLocation } from '../services/weatherService';
 import {
+  AiResponseLanguage,
+  AiResponseStyle,
   ColumnLayoutPreset,
   CustomWidget,
   MaterialItem,
+  StudyDifficulty,
   WidgetSlot,
   WidgetType
 } from '../types';
@@ -368,6 +371,14 @@ interface SettingsModalProps {
   onSelectUiStyle?: (style: 'ide' | 'classic') => void;
   ideThemeMode?: 'dark' | 'light';
   onSelectIdeThemeMode?: (mode: 'dark' | 'light') => void;
+  editorLineHeight?: number;
+  onSelectEditorLineHeight?: (lh: number) => void;
+  aiResponseStyle?: AiResponseStyle;
+  onSelectAiResponseStyle?: (style: AiResponseStyle) => void;
+  aiResponseLanguage?: AiResponseLanguage;
+  onSelectAiResponseLanguage?: (lang: AiResponseLanguage) => void;
+  studyDifficulty?: StudyDifficulty;
+  onSelectStudyDifficulty?: (diff: StudyDifficulty) => void;
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -433,7 +444,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   uiStyle = 'ide',
   onSelectUiStyle,
   ideThemeMode = 'dark',
-  onSelectIdeThemeMode
+  onSelectIdeThemeMode,
+  editorLineHeight = 1.65,
+  onSelectEditorLineHeight,
+  aiResponseStyle = 'standard',
+  onSelectAiResponseStyle,
+  aiResponseLanguage = 'it',
+  onSelectAiResponseLanguage,
+  studyDifficulty = 'intermediate',
+  onSelectStudyDifficulty
 }) => {
   const [activeTab, setActiveTab] = useState<'appearance' | 'theme_bars' | 'widgets' | 'shortcuts' | 'keys' | 'account'>(initialTab);
   const [recordingShortcutId, setRecordingShortcutId] = useState<string | null>(null);
@@ -1559,6 +1578,46 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 })}
               </div>
 
+              {/* Interlinea Editor Appunti */}
+              {onSelectEditorLineHeight && (
+                <div style={{ marginBottom: '16px' }}>
+                  <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#f8fafc', display: 'block', marginBottom: '8px' }}>
+                    ↕️ Interlinea Editor Appunti
+                  </label>
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    {[
+                      { val: 1.4, label: 'Compatta (1.4)' },
+                      { val: 1.55, label: 'Bilanciata (1.55)' },
+                      { val: 1.65, label: 'Standard (1.65)' },
+                      { val: 1.85, label: 'Ampia (1.85)' }
+                    ].map(opt => {
+                      const isSel = Math.abs(editorLineHeight - opt.val) < 0.05;
+                      return (
+                        <button
+                          key={opt.val}
+                          type="button"
+                          onClick={() => onSelectEditorLineHeight(opt.val)}
+                          style={{
+                            flex: 1,
+                            minWidth: '110px',
+                            padding: '6px 10px',
+                            borderRadius: '7px',
+                            border: isSel ? '1px solid var(--accent-primary, #6366f1)' : '1px solid rgba(255, 255, 255, 0.1)',
+                            background: isSel ? 'var(--accent-primary, #6366f1)' : 'rgba(255, 255, 255, 0.04)',
+                            color: isSel ? '#fff' : '#cbd5e1',
+                            fontSize: '0.76rem',
+                            fontWeight: 600,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Font Family */}
               <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#f8fafc', display: 'block', marginBottom: '8px' }}>
                 ✍️ Carattere Tipografico (Font)
@@ -1971,6 +2030,130 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 })}
               </div>
             </div>
+
+            {/* AI Tutor Behavior & Study Preferences */}
+            {(onSelectAiResponseStyle || onSelectAiResponseLanguage || onSelectStudyDifficulty) && (
+              <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '14px', marginBottom: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {onSelectAiResponseStyle && (
+                  <div>
+                    <label style={{ fontSize: '0.84rem', fontWeight: 600, color: '#fff', display: 'block', marginBottom: '6px' }}>
+                      ✍️ Stile Risposte AI Copilot
+                    </label>
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                      {(
+                        [
+                          { id: 'concise', label: 'Conciso & Diretto' },
+                          { id: 'standard', label: 'Standard Bilanciato' },
+                          { id: 'in-depth', label: 'Approfondito & Accademico' }
+                        ] as const
+                      ).map(opt => {
+                        const active = aiResponseStyle === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => onSelectAiResponseStyle(opt.id)}
+                            style={{
+                              flex: 1,
+                              minWidth: '130px',
+                              padding: '7px 10px',
+                              borderRadius: '7px',
+                              border: active ? '1px solid var(--accent-primary, #6366f1)' : '1px solid rgba(255,255,255,0.1)',
+                              background: active ? 'var(--accent-primary, #6366f1)' : 'rgba(255,255,255,0.03)',
+                              color: active ? '#fff' : '#cbd5e1',
+                              fontSize: '0.76rem',
+                              fontWeight: 600,
+                              cursor: 'pointer'
+                            }}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                  {onSelectAiResponseLanguage && (
+                    <div>
+                      <label style={{ fontSize: '0.84rem', fontWeight: 600, color: '#fff', display: 'block', marginBottom: '6px' }}>
+                        🌐 Lingua Risposte AI
+                      </label>
+                      <div style={{ display: 'flex', gap: '6px' }}>
+                        {(
+                          [
+                            { id: 'it', label: 'Italiano' },
+                            { id: 'en', label: 'English' }
+                          ] as const
+                        ).map(opt => {
+                          const active = aiResponseLanguage === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => onSelectAiResponseLanguage(opt.id)}
+                              style={{
+                                flex: 1,
+                                padding: '7px 10px',
+                                borderRadius: '7px',
+                                border: active ? '1px solid var(--accent-primary, #6366f1)' : '1px solid rgba(255,255,255,0.1)',
+                                background: active ? 'var(--accent-primary, #6366f1)' : 'rgba(255,255,255,0.03)',
+                                color: active ? '#fff' : '#cbd5e1',
+                                fontSize: '0.76rem',
+                                fontWeight: 600,
+                                cursor: 'pointer'
+                              }}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {onSelectStudyDifficulty && (
+                    <div>
+                      <label style={{ fontSize: '0.84rem', fontWeight: 600, color: '#fff', display: 'block', marginBottom: '6px' }}>
+                        🎯 Difficoltà Quiz &amp; Flashcard
+                      </label>
+                      <div style={{ display: 'flex', gap: '6px' }}>
+                        {(
+                          [
+                            { id: 'basic', label: 'Base' },
+                            { id: 'intermediate', label: 'Intermedio' },
+                            { id: 'exam', label: 'Esame' }
+                          ] as const
+                        ).map(opt => {
+                          const active = studyDifficulty === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => onSelectStudyDifficulty(opt.id)}
+                              style={{
+                                flex: 1,
+                                padding: '7px 10px',
+                                borderRadius: '7px',
+                                border: active ? '1px solid var(--accent-primary, #6366f1)' : '1px solid rgba(255,255,255,0.1)',
+                                background: active ? 'var(--accent-primary, #6366f1)' : 'rgba(255,255,255,0.03)',
+                                color: active ? '#fff' : '#cbd5e1',
+                                fontSize: '0.76rem',
+                                fontWeight: 600,
+                                cursor: 'pointer'
+                              }}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* API Keys List */}
             <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '16px' }}>

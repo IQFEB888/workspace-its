@@ -12699,6 +12699,1055 @@ body.ide-studio-body .auth-gate-google-btn {
   border-radius: 6px !important;
 }
 
+/* ============================================================
+   INLINE CREATION & DOUBLE-CLICK RENAME INPUTS (ZERO POPUPS)
+   ============================================================ */
+.ide-explorer-inline-input,
+.tab-inline-input,
+.subject-inline-input,
+.material-inline-input {
+  background: rgba(59, 130, 246, 0.14);
+  border: 1px solid var(--accent-primary, #3b82f6);
+  color: #f8fafc;
+  font-size: 0.81rem;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  outline: none;
+  font-family: inherit;
+  min-width: 72px;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.22);
+}
+
+.ide-explorer-inline-input {
+  flex: 1;
+  margin-left: 4px;
+  margin-right: 4px;
+}
+
+.tab-inline-input {
+  width: 120px;
+  font-size: 0.78rem;
+  padding: 1px 5px;
+}
+
+.subject-inline-input {
+  width: 148px;
+  font-size: 0.8rem;
+  padding: 1px 6px;
+}
+
+.subject-inline-input.classic-subject-input {
+  width: 168px;
+  padding: 5px 8px;
+  font-size: 0.84rem;
+}
+
+.material-inline-input {
+  width: 100%;
+  font-size: 0.83rem;
+  padding: 3px 7px;
+}
+
+.ide-pill-trigger.is-editing {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  border-color: var(--accent-primary, #3b82f6);
+}
+
+body.ide-studio-body.ide-theme-light .ide-explorer-inline-input,
+body.ide-studio-body.ide-theme-light .tab-inline-input,
+body.ide-studio-body.ide-theme-light .subject-inline-input,
+body.ide-studio-body.ide-theme-light .material-inline-input {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #2563eb;
+}
+
+/* Subject Dropdown Rows with Inline Rename & Customize Actions */
+.ide-popover-row.ide-subject-row {
+  padding: 2px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.ide-subject-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 5px 6px;
+  cursor: pointer;
+}
+
+.ide-subject-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0.72;
+  transition: opacity 0.14s;
+}
+
+.ide-popover-row.ide-subject-row:hover .ide-subject-row-actions {
+  opacity: 1;
+}
+
+.ide-subject-mini-btn {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: 0.78rem;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.ide-subject-mini-btn:hover {
+  background: rgba(148, 163, 184, 0.22);
+}
+
+/* ============================================================
+   SUBJECT CUSTOMIZE MODAL (COLOR + AI SYSTEM PROMPT)
+   ============================================================ */
+.subject-customize-modal {
+  max-width: 520px;
+  width: 94%;
+  background: #181a20;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 20px;
+  color: #f8fafc;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+body.ide-studio-body.ide-theme-light .subject-customize-modal {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.subject-customize-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.subject-customize-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.subject-customize-title-wrap h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.subject-customize-title-wrap p {
+  margin: 3px 0 0;
+  font-size: 0.76rem;
+  color: #94a3b8;
+}
+
+.subject-customize-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.subject-customize-section {
+  margin-bottom: 16px;
+}
+
+.subject-customize-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.subject-customize-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.subject-color-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.subject-color-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+
+.subject-color-swatch:hover {
+  transform: scale(1.1);
+}
+
+.subject-color-swatch.is-selected {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px #3b82f6;
+}
+
+.subject-color-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  cursor: pointer;
+}
+
+.subject-color-picker input {
+  width: 18px;
+  height: 18px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.subject-prompt-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.subject-preset-btn {
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  color: #93c5fd;
+  font-size: 0.73rem;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+body.ide-studio-body.ide-theme-light .subject-preset-btn {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+.subject-preset-btn:hover {
+  background: rgba(59, 130, 246, 0.24);
+}
+
+.subject-prompt-clear {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  font-size: 0.73rem;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.subject-prompt-textarea {
+  width: 100%;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
+}
+
+body.ide-studio-body.ide-theme-light .subject-prompt-textarea {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.subject-prompt-textarea:focus {
+  border-color: #3b82f6;
+}
+
+.subject-customize-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+/* ============================================================
+   INLINE CALLOUT BLOCK (NOTA IN EVIDENZA)
+   ============================================================ */
+#notes-area .its-callout,
+.split-note-preview .its-callout {
+  background: rgba(59, 130, 246, 0.11);
+  border: 1px solid rgba(59, 130, 246, 0.34);
+  border-left: 4px solid #3b82f6;
+  border-radius: 8px;
+  padding: 11px 14px;
+  margin: 12px 0;
+  color: inherit;
+}
+
+body.ide-studio-body.ide-theme-light #notes-area .its-callout {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  border-left-color: #2563eb;
+  color: #1e3a8a;
+}
+
+/* ============================================================
+   QUICK 1-CLICK EXPORT DROPDOWN MENU
+   ============================================================ */
+.editor-export-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.editor-export-menu {
+  position: fixed;
+  min-width: 205px;
+  background: #1f222b;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 9px;
+  padding: 5px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+  z-index: 9500;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+body.ide-studio-body.ide-theme-light .editor-export-menu {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.15);
+}
+
+.editor-export-menu button {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  color: #e2e8f0;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+body.ide-studio-body.ide-theme-light .editor-export-menu button {
+  color: #1e293b;
+}
+
+.editor-export-menu button:hover {
+  background: rgba(59, 130, 246, 0.2);
+  color: #ffffff;
+}
+
+body.ide-studio-body.ide-theme-light .editor-export-menu button:hover {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.editor-export-divider {
+  height: 1px;
+  background: rgba(148, 163, 184, 0.2);
+  margin: 4px 2px;
+}
+
+/* ============================================================
+   FLOATING SELECTION ASK-AI ACTION BAR
+   ============================================================ */
+.selection-ai-bar {
+  position: absolute;
+  transform: translateX(-50%);
+  z-index: 80;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: #181b24;
+  border: 1px solid rgba(99, 102, 241, 0.45);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+
+body.ide-studio-body.ide-theme-light .selection-ai-bar {
+  background: #ffffff;
+  border-color: #93c5fd;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.16);
+}
+
+.selection-ai-bar button {
+  background: transparent;
+  border: none;
+  color: #e2e8f0;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+body.ide-studio-body.ide-theme-light .selection-ai-bar button {
+  color: #1e293b;
+}
+
+.selection-ai-bar button:hover {
+  background: rgba(59, 130, 246, 0.22);
+  color: #ffffff;
+}
+
+body.ide-studio-body.ide-theme-light .selection-ai-bar button:hover {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+/* ============================================================
+   PART 2: PAPER BACKGROUNDS (GRID / LINED / DOTTED)
+   ============================================================ */
+#notes-area.paper-bg-grid {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-attachment: local;
+}
+
+#notes-area.paper-bg-lined {
+  background-image: linear-gradient(
+    to bottom,
+    transparent calc(100% - 1px),
+    rgba(148, 163, 184, 0.19) 1px
+  );
+  background-size: 100% 28px;
+  background-attachment: local;
+}
+
+#notes-area.paper-bg-dotted {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.3) 1.3px, transparent 1.3px);
+  background-size: 20px 20px;
+  background-attachment: local;
+}
+
+body.ide-studio-body.ide-theme-light #notes-area.paper-bg-grid {
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+}
+
+body.ide-studio-body.ide-theme-light #notes-area.paper-bg-lined {
+  background-image: linear-gradient(
+    to bottom,
+    transparent calc(100% - 1px),
+    rgba(37, 99, 235, 0.14) 1px
+  );
+}
+
+body.ide-studio-body.ide-theme-light #notes-area.paper-bg-dotted {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.2) 1.2px, transparent 1.2px);
+}
+
+/* ============================================================
+   PART 2: ENHANCED DRAWING TOOLBAR CONTROLS
+   ============================================================ */
+.drawing-width-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.drawing-width-btn {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.drawing-width-btn span {
+  display: block;
+  border-radius: 999px;
+  background: #cbd5e1;
+}
+
+.drawing-width-btn.active {
+  background: rgba(59, 130, 246, 0.24);
+  border-color: rgba(59, 130, 246, 0.6);
+}
+
+.drawing-width-btn.active span {
+  background: #ffffff;
+}
+
+body.ide-studio-body.ide-theme-light .drawing-width-group {
+  background: rgba(15, 23, 42, 0.04);
+  border-color: #cbd5e1;
+}
+
+body.ide-studio-body.ide-theme-light .drawing-width-btn span {
+  background: #475569;
+}
+
+body.ide-studio-body.ide-theme-light .drawing-width-btn.active span {
+  background: #1d4ed8;
+}
+
+.drawing-paper-select {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.drawing-tool-pill:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   PART 2: INTERACTIVE ROTATABLE MAGNETIC RULER OVERLAY
+   ============================================================ */
+.interactive-ruler-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 42;
+  overflow: hidden;
+}
+
+.interactive-ruler-overlay {
+  position: absolute;
+  pointer-events: auto;
+  border-radius: 7px;
+  background: rgba(24, 30, 44, 0.84);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(148, 163, 184, 0.42);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+  color: #e2e8f0;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.interactive-ruler-overlay:active {
+  cursor: grabbing;
+}
+
+.interactive-ruler-overlay.is-magnetic {
+  border-color: rgba(56, 189, 248, 0.88);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.42),
+    0 0 0 2px rgba(56, 189, 248, 0.22);
+}
+
+body.ide-studio-body.ide-theme-light .interactive-ruler-overlay {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(15, 23, 42, 0.28);
+  color: #0f172a;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
+}
+
+body.ide-studio-body.ide-theme-light .interactive-ruler-overlay.is-magnetic {
+  border-color: #2563eb;
+  box-shadow:
+    0 10px 24px rgba(15, 23, 42, 0.16),
+    0 0 0 2px rgba(37, 99, 235, 0.2);
+}
+
+.ruler-ticks-svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ruler-controls-bar {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+body.ide-studio-body.ide-theme-light .ruler-controls-bar {
+  background: rgba(248, 250, 252, 0.94);
+  border-color: rgba(15, 23, 42, 0.16);
+}
+
+.ruler-ctrl-btn,
+.ruler-angle-pill {
+  background: transparent;
+  border: 1px solid transparent;
+  color: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.ruler-ctrl-btn:hover,
+.ruler-angle-pill:hover {
+  background: rgba(59, 130, 246, 0.22);
+}
+
+.ruler-ctrl-btn.is-active {
+  background: rgba(56, 189, 248, 0.28);
+  border-color: rgba(56, 189, 248, 0.75);
+}
+
+.ruler-ctrl-btn.is-danger:hover {
+  background: rgba(239, 68, 68, 0.26);
+  color: #fca5a5;
+}
+
+.ruler-rotate-handle {
+  cursor: ew-resize;
+  font-size: 0.82rem;
+}
+
+.ruler-angle-input {
+  width: 44px;
+  background: rgba(15, 23, 42, 0.92);
+  color: #ffffff;
+  border: 1px solid #38bdf8;
+  border-radius: 4px;
+  padding: 1px 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+}
+
+body.ide-studio-body.ide-theme-light .ruler-angle-input {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+/* ============================================================
+   PART 2: NATIVE DOCX & PPTX DOCUMENT / SLIDE PREVIEW
+   ============================================================ */
+.doc-slide-preview {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  background: #141720;
+  color: #e2e8f0;
+  overflow: hidden;
+}
+
+body.ide-studio-body.ide-theme-light .doc-slide-preview {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.doc-preview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+
+body.ide-studio-body.ide-theme-light .doc-preview-toolbar {
+  background: #ffffff;
+  border-bottom-color: #e2e8f0;
+}
+
+.doc-preview-nav,
+.doc-preview-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.doc-preview-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 3px 7px;
+  border-radius: 5px;
+}
+
+.doc-preview-badge.pptx {
+  background: rgba(249, 115, 22, 0.2);
+  color: #fb923c;
+  border: 1px solid rgba(249, 115, 22, 0.45);
+}
+
+.doc-preview-badge.docx {
+  background: rgba(59, 130, 246, 0.2);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.45);
+}
+
+.doc-slide-counter {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+}
+
+body.ide-studio-body.ide-theme-light .doc-slide-counter {
+  color: #334155;
+}
+
+.doc-nav-btn,
+.doc-action-btn,
+.doc-slide-mini-ai {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+body.ide-studio-body.ide-theme-light .doc-nav-btn,
+body.ide-studio-body.ide-theme-light .doc-action-btn,
+body.ide-studio-body.ide-theme-light .doc-slide-mini-ai {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #1e293b;
+}
+
+.doc-nav-btn:hover:not(:disabled),
+.doc-action-btn:hover,
+.doc-slide-mini-ai:hover {
+  background: rgba(59, 130, 246, 0.2);
+  border-color: rgba(59, 130, 246, 0.55);
+}
+
+.doc-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.doc-action-btn.is-active {
+  background: rgba(59, 130, 246, 0.24);
+  border-color: #3b82f6;
+}
+
+.doc-action-btn.is-ai {
+  background: rgba(139, 92, 246, 0.22);
+  border-color: rgba(167, 139, 250, 0.55);
+  color: #ddd6fe;
+}
+
+body.ide-studio-body.ide-theme-light .doc-action-btn.is-ai {
+  background: #f5f3ff;
+  border-color: #8b5cf6;
+  color: #6d28d9;
+}
+
+.doc-slides-stage {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.doc-slide-preview.is-compact .doc-slides-stage {
+  padding: 12px;
+}
+
+.doc-slides-list {
+  width: 100%;
+  max-width: 820px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.doc-slide-card {
+  width: 100%;
+  max-width: 820px;
+  background: #1d2230;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 24px 28px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.doc-slide-card.is-single {
+  min-height: 360px;
+  justify-content: flex-start;
+}
+
+body.ide-studio-body.ide-theme-light .doc-slide-card {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+}
+
+.doc-slide-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+.doc-slide-num {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #fb923c;
+}
+
+.doc-slide-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #f8fafc;
+}
+
+body.ide-studio-body.ide-theme-light .doc-slide-title {
+  color: #0f172a;
+}
+
+.doc-slide-bullets {
+  margin: 0;
+  padding-left: 22px;
+  list-style-type: disc;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: #cbd5e1;
+}
+
+body.ide-studio-body.ide-theme-light .doc-slide-bullets {
+  color: #334155;
+}
+
+.doc-slide-muted {
+  color: #94a3b8;
+  font-style: italic;
+  font-size: 0.85rem;
+}
+
+.doc-docx-paper {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 30px;
+  max-width: 820px;
+  width: 100%;
+  margin: 16px auto;
+  background: #1d2230;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  line-height: 1.65;
+}
+
+.doc-slide-preview.is-compact .doc-docx-paper {
+  margin: 10px;
+  width: auto;
+  padding: 16px 18px;
+}
+
+body.ide-studio-body.ide-theme-light .doc-docx-paper {
+  background: #ffffff;
+  border-color: #cbd5e1;
+}
+
+.doc-docx-h1 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin: 0 0 12px;
+  color: #f8fafc;
+}
+
+.doc-docx-h2 {
+  font-size: 1.08rem;
+  font-weight: 700;
+  margin: 18px 0 8px;
+  color: #93c5fd;
+}
+
+.doc-docx-p {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  color: #e2e8f0;
+}
+
+.doc-docx-li {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 6px 8px;
+  font-size: 0.92rem;
+  color: #e2e8f0;
+}
+
+.doc-docx-bullet {
+  color: #60a5fa;
+  font-weight: 700;
+}
+
+body.ide-studio-body.ide-theme-light .doc-docx-h1 {
+  color: #0f172a;
+}
+
+body.ide-studio-body.ide-theme-light .doc-docx-h2 {
+  color: #1d4ed8;
+}
+
+body.ide-studio-body.ide-theme-light .doc-docx-p,
+body.ide-studio-body.ide-theme-light .doc-docx-li {
+  color: #1e293b;
+}
+
+.doc-preview-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+
+/* ============================================================
+   PART 2: EXPLORER FILE DROP & CHAT DRAG-TO-ATTACH OVERLAYS
+   ============================================================ */
+.ide-explorer-pane {
+  position: relative;
+}
+
+.ide-explorer-pane.is-file-drop-active {
+  outline: 2px dashed #3b82f6;
+  outline-offset: -3px;
+}
+
+.ide-explorer-file-drop-overlay,
+.chat-drop-overlay {
+  position: absolute;
+  inset: 8px;
+  z-index: 65;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.84);
+  backdrop-filter: blur(4px);
+  border: 2px dashed #60a5fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+body.ide-studio-body.ide-theme-light .ide-explorer-file-drop-overlay,
+body.ide-studio-body.ide-theme-light .chat-drop-overlay {
+  background: rgba(239, 246, 255, 0.9);
+  border-color: #2563eb;
+}
+
+.ide-explorer-file-drop-card,
+.chat-drop-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+  padding: 14px 18px;
+  color: #f8fafc;
+}
+
+body.ide-studio-body.ide-theme-light .ide-explorer-file-drop-card,
+body.ide-studio-body.ide-theme-light .chat-drop-card {
+  color: #1e3a8a;
+}
+
+.ide-file-drop-icon,
+.chat-drop-card span {
+  font-size: 1.5rem;
+}
+
+.ide-explorer-file-drop-card span:last-child,
+.chat-drop-card small {
+  font-size: 0.75rem;
+  opacity: 0.82;
+}
+
+.ai-chat-panel {
+  position: relative;
+}
+
+.ai-chat-panel.is-chat-drop-over {
+  outline: 2px dashed #a855f7;
+  outline-offset: -3px;
+}
+
+
+
 
 
 

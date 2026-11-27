@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { MaterialItem, PageItem } from '../types';
 import { getFileFromIndexedDB } from '../services/fileStorage';
+import { DocumentSlidePreview } from './DocumentSlidePreview';
+import { getStudyFileExt } from '../utils/documentParser';
 
 interface SplitScreenPaneProps {
   activeSubject: string;
@@ -9,6 +11,7 @@ interface SplitScreenPaneProps {
   materialsBySubject: Record<string, MaterialItem[]>;
   onClose: () => void;
   onOpenInMainEditor?: (subjectId: string, pageId: string) => void;
+  onAskAiAboutContent?: (title: string, text: string) => void;
 }
 
 export const SplitScreenPane: React.FC<SplitScreenPaneProps> = ({
@@ -17,7 +20,8 @@ export const SplitScreenPane: React.FC<SplitScreenPaneProps> = ({
   pagesBySubject,
   materialsBySubject,
   onClose,
-  onOpenInMainEditor
+  onOpenInMainEditor,
+  onAskAiAboutContent
 }) => {
   const [paneMode, setPaneMode] = useState<'note' | 'material'>('note');
 
@@ -121,7 +125,7 @@ export const SplitScreenPane: React.FC<SplitScreenPaneProps> = ({
             className={`split-mode-btn ${paneMode === 'material' ? 'active' : ''}`}
             onClick={() => setPaneMode('material')}
           >
-            📕 PDF / Dispensa ({allMaterialOptions.length})
+            📕 PDF / Slide ({allMaterialOptions.length})
           </button>
         </div>
 
@@ -198,30 +202,52 @@ export const SplitScreenPane: React.FC<SplitScreenPaneProps> = ({
           )
         ) : !selectedMaterial ? (
           <div className="split-empty-hint">
-            Carica un PDF, un&apos;immagine o una dispensa nella scheda <strong>Materiali</strong> per visualizzarla qui affiancata ai tuoi appunti!
+            Carica un PDF, DOCX, PPTX o un&apos;immagine nella scheda <strong>Materiali</strong> (o trascinalo nell&apos;Explorer) per visualizzarlo qui affiancato ai tuoi appunti!
           </div>
         ) : loadingMat ? (
           <div className="split-empty-hint">⏳ Caricamento dispensa...</div>
-        ) : !resolvedMatUrl ? (
-          <div className="split-empty-hint">
-            Anteprima non disponibile per questo file locale su questo dispositivo.
-          </div>
-        ) : selectedMaterial.material.fileType === 'image' ||
-          selectedMaterial.material.mimeType?.startsWith('image/') ? (
-          <div style={{ padding: '12px', textAlign: 'center' }}>
-            <img
+        ) : (() => {
+          const mat = selectedMaterial.material;
+          const docExt =
+            mat.fileType === 'docx' || mat.fileType === 'pptx'
+              ? mat.fileType
+              : getStudyFileExt(mat.fileName || mat.name, mat.mimeType || '');
+          if (docExt === 'docx' || docExt === 'pptx') {
+            return (
+              <DocumentSlidePreview
+                material={mat}
+                resolvedUrl={resolvedMatUrl}
+                onAskAiAboutContent={onAskAiAboutContent}
+                compact
+              />
+            );
+          }
+          if (!resolvedMatUrl) {
+            return (
+              <div className="split-empty-hint">
+                Anteprima non disponibile per questo file locale su questo dispositivo.
+              </div>
+            );
+          }
+          if (mat.fileType === 'image' || mat.mimeType?.startsWith('image/')) {
+            return (
+              <div style={{ padding: '12px', textAlign: 'center' }}>
+                <img
+                  src={resolvedMatUrl}
+                  alt={mat.name}
+                  style={{ maxWidth: '100%', borderRadius: '10px', boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }}
+                />
+              </div>
+            );
+          }
+          return (
+            <iframe
+              title={mat.name}
               src={resolvedMatUrl}
-              alt={selectedMaterial.material.name}
-              style={{ maxWidth: '100%', borderRadius: '10px', boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }}
+              className="split-material-iframe"
             />
-          </div>
-        ) : (
-          <iframe
-            title={selectedMaterial.material.name}
-            src={resolvedMatUrl}
-            className="split-material-iframe"
-          />
-        )}
+          );
+        })()}
       </div>
     </aside>
   );

@@ -33,6 +33,10 @@ interface IdeTopHeaderProps {
   isAdmin: boolean;
   pendingRequestsCount: number;
   isInstalled: boolean;
+  editingSubjectId?: string | null;
+  setEditingSubjectId?: (id: string | null) => void;
+  onSaveSubjectName?: (oldId: string, newName: string) => void;
+  onCustomizeSubject?: (subject: SubjectItem) => void;
   onSelectSubject: (id: string) => void;
   onAddNewSubject: () => void;
   onDeleteSubject: (id: string) => void;
@@ -77,6 +81,10 @@ export const IdeTopHeader: React.FC<IdeTopHeaderProps> = ({
   isAdmin,
   pendingRequestsCount,
   isInstalled,
+  editingSubjectId,
+  setEditingSubjectId,
+  onSaveSubjectName,
+  onCustomizeSubject,
   onSelectSubject,
   onAddNewSubject,
   onDeleteSubject,
@@ -104,6 +112,7 @@ export const IdeTopHeader: React.FC<IdeTopHeaderProps> = ({
 }) => {
   const [openMenu, setOpenMenu] = useState<'subject' | 'windows' | 'profile' | null>(null);
   const headerRef = useRef<HTMLElement | null>(null);
+  const cancelSubjectEditRef = useRef<boolean>(false);
 
   useEffect(() => {
     const onMouseDown = (e: MouseEvent) => {
@@ -132,8 +141,13 @@ export const IdeTopHeader: React.FC<IdeTopHeaderProps> = ({
     workspaceMode === 'shared'
       ? activeRoomName || 'Stanze di Gruppo'
       : activeSubject;
+  const activeSubjectObj = subjects.find(s => s.id === activeSubject);
   const activeDotColor =
-    workspaceMode === 'shared' ? '#a855f7' : getSubjectDotColor(activeSubject);
+    workspaceMode === 'shared'
+      ? '#a855f7'
+      : activeSubjectObj?.color || getSubjectDotColor(activeSubject);
+  const isEditingActiveSubject =
+    workspaceMode === 'personal' && !!editingSubjectId && editingSubjectId === activeSubject;
 
   return (
     <header ref={headerRef} className="ide-top-header" role="banner">
@@ -154,21 +168,70 @@ export const IdeTopHeader: React.FC<IdeTopHeaderProps> = ({
 
         <span className="ide-header-divider" aria-hidden="true" />
 
-        {/* Subject & Room Dropdown */}
+        {/* Subject & Room Dropdown (supports inline creation & double-click rename) */}
         <div className="ide-menu-anchor">
-          <button
-            type="button"
-            className={`ide-pill-trigger ${openMenu === 'subject' ? 'is-open' : ''}`}
-            onClick={() => setOpenMenu(prev => (prev === 'subject' ? null : 'subject'))}
-            aria-expanded={openMenu === 'subject'}
-            aria-label="Seleziona materia o stanza"
-          >
-            <span className="ide-subject-dot" style={{ backgroundColor: activeDotColor }} />
-            <span className="ide-pill-label">{activeLabel}</span>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </button>
+          {isEditingActiveSubject ? (
+            <div className="ide-pill-trigger is-editing">
+              <span className="ide-subject-dot" style={{ backgroundColor: activeDotColor }} />
+              <input
+                type="text"
+                className="subject-inline-input"
+                defaultValue={activeLabel}
+                autoFocus
+                aria-label="Nome materia"
+                onFocus={e => {
+                  cancelSubjectEditRef.current = false;
+                  e.target.select();
+                }}
+                onBlur={e => {
+                  if (!cancelSubjectEditRef.current) {
+                    const val = e.target.value.trim();
+                    if (val && val !== activeSubject && onSaveSubjectName) {
+                      onSaveSubjectName(activeSubject, val);
+                    }
+                  }
+                  cancelSubjectEditRef.current = false;
+                  setEditingSubjectId?.(null);
+                }}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    e.currentTarget.blur();
+                  } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    cancelSubjectEditRef.current = true;
+                    setEditingSubjectId?.(null);
+                  }
+                }}
+              />
+            </div>
+          ) : (
+            <button
+              type="button"
+              className={`ide-pill-trigger ${openMenu === 'subject' ? 'is-open' : ''}`}
+              onClick={() => setOpenMenu(prev => (prev === 'subject' ? null : 'subject'))}
+              onDoubleClick={e => {
+                if (workspaceMode === 'personal' && setEditingSubjectId) {
+                  e.stopPropagation();
+                  setOpenMenu(null);
+                  setEditingSubjectId(activeSubject);
+                }
+              }}
+              aria-expanded={openMenu === 'subject'}
+              aria-label="Seleziona materia o stanza"
+              title={
+                workspaceMode === 'personal'
+                  ? `${activeLabel} (Doppio click per rinominare)`
+                  : activeLabel
+              }
+            >
+              <span className="ide-subject-dot" style={{ backgroundColor: activeDotColor }} />
+              <span className="ide-pill-label">{activeLabel}</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+          )}
 
           {openMenu === 'subject' && (
             <div className="ide-dropdown-popover ide-subject-popover" role="menu">
@@ -216,23 +279,68 @@ export const IdeTopHeader: React.FC<IdeTopHeaderProps> = ({
                   <div className="ide-popover-list">
                     {subjects.map(sub => {
                       const isCurr = sub.id === activeSubject;
+                      const dotColor = sub.color || getSubjectDotColor(sub.name);
                       return (
-                        <button
+                        <div
                           key={sub.id}
-                          type="button"
-                          className={`ide-popover-row ${isCurr ? 'is-active' : ''}`}
-                          onClick={() => {
-                            onSelectSubject(sub.id);
-                            setOpenMenu(null);
-                          }}
+                          className={`ide-popover-row ide-subject-row ${isCurr ? 'is-active' : ''}`}
                         >
-                          <span
-                            className="ide-subject-dot"
-                            style={{ backgroundColor: getSubjectDotColor(sub.name) }}
-                          />
-                          <span className="ide-popover-row-text">{sub.name}</span>
-                          {isCurr && <span className="ide-row-check">✓</span>}
-                        </button>
+                          <button
+                            type="button"
+                            className="ide-subject-row-main"
+                            onClick={() => {
+                              onSelectSubject(sub.id);
+                              setOpenMenu(null);
+                            }}
+                            onDoubleClick={e => {
+                              e.stopPropagation();
+                              onSelectSubject(sub.id);
+                              setOpenMenu(null);
+                              setEditingSubjectId?.(sub.id);
+                            }}
+                            title="Clicca per aprire • Doppio click per rinominare"
+                          >
+                            <span
+                              className="ide-subject-dot"
+                              style={{ backgroundColor: dotColor }}
+                            />
+                            <span className="ide-popover-row-text">{sub.name}</span>
+                            {isCurr && <span className="ide-row-check">✓</span>}
+                          </button>
+                          <div className="ide-subject-row-actions">
+                            {setEditingSubjectId && (
+                              <button
+                                type="button"
+                                className="ide-subject-mini-btn"
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  onSelectSubject(sub.id);
+                                  setOpenMenu(null);
+                                  setEditingSubjectId(sub.id);
+                                }}
+                                title={`Rinomina ${sub.name}`}
+                                aria-label={`Rinomina ${sub.name}`}
+                              >
+                                ✎
+                              </button>
+                            )}
+                            {onCustomizeSubject && (
+                              <button
+                                type="button"
+                                className="ide-subject-mini-btn"
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  setOpenMenu(null);
+                                  onCustomizeSubject(sub);
+                                }}
+                                title={`Personalizza colore e Tutor AI per ${sub.name}`}
+                                aria-label={`Personalizza ${sub.name}`}
+                              >
+                                🎨
+                              </button>
+                            )}
+                          </div>
+                        </div>
                       );
                     })}
                   </div>

@@ -104,20 +104,41 @@ export class WorkspaceService {
       ideWindows: this.localGet('workspace_ide_windows', { explorer: true, editor: true, chat: true }),
       ideColumns: this.localGet('workspace_ide_columns', undefined as any),
       ideCollapsedExplorer: localStorage.getItem('workspace_ide_collapsed_explorer') === 'true',
-      ideFoldersBySubject: this.localGet('workspace_ide_folders_by_subject', {})
+      ideFoldersBySubject: this.localGet('workspace_ide_folders_by_subject', {}),
+      editorLineHeight: parseFloat(localStorage.getItem('workspace_editor_line_height') || '1.65') || 1.65,
+      paperBackground: (localStorage.getItem('workspace_paper_background') as any) || 'blank',
+      aiResponseStyle: (localStorage.getItem('workspace_ai_response_style') as any) || 'standard',
+      aiResponseLanguage: (localStorage.getItem('workspace_ai_response_language') as any) || 'it',
+      studyDifficulty: (localStorage.getItem('workspace_study_difficulty') as any) || 'intermediate'
     };
+  }
+
+  static getLocalSubjectMeta(): Record<string, { color?: string; systemPrompt?: string }> {
+    return this.localGet<Record<string, { color?: string; systemPrompt?: string }>>(
+      'workspace_subject_meta',
+      {}
+    );
+  }
+
+  static saveLocalSubjectMeta(
+    meta: Record<string, { color?: string; systemPrompt?: string }>
+  ): void {
+    this.localSet('workspace_subject_meta', meta);
   }
 
   static getLocalSubjects(): SubjectItem[] {
     const pages = this.getLocalPages();
     const driveLinks = this.localGet<Record<string, string>>('workspace_drive_links', {});
+    const metaMap = this.getLocalSubjectMeta();
     const subjectNames = Object.keys(pages);
     if (subjectNames.length === 0) return DEFAULT_SUBJECTS;
 
     return subjectNames.map(name => ({
       id: name,
       name,
-      driveLink: driveLinks[name] || ''
+      driveLink: driveLinks[name] || '',
+      color: metaMap[name]?.color,
+      systemPrompt: metaMap[name]?.systemPrompt
     }));
   }
 
@@ -217,6 +238,21 @@ export class WorkspaceService {
     }
     if (pref.ideFoldersBySubject !== undefined) {
       this.localSet('workspace_ide_folders_by_subject', pref.ideFoldersBySubject);
+    }
+    if (pref.editorLineHeight !== undefined) {
+      localStorage.setItem('workspace_editor_line_height', String(pref.editorLineHeight));
+    }
+    if (pref.paperBackground !== undefined) {
+      localStorage.setItem('workspace_paper_background', pref.paperBackground);
+    }
+    if (pref.aiResponseStyle !== undefined) {
+      localStorage.setItem('workspace_ai_response_style', pref.aiResponseStyle);
+    }
+    if (pref.aiResponseLanguage !== undefined) {
+      localStorage.setItem('workspace_ai_response_language', pref.aiResponseLanguage);
+    }
+    if (pref.studyDifficulty !== undefined) {
+      localStorage.setItem('workspace_study_difficulty', pref.studyDifficulty);
     }
   }
 

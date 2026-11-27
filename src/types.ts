@@ -9,13 +9,15 @@ export interface PageItem {
 export interface MaterialItem {
   id: string | number;
   name: string;
+  fileName?: string;
   url: string;
   category: string;
   createdAt?: string;
-  fileType?: 'pdf' | 'doc' | 'image' | 'video' | 'link';
+  fileType?: 'pdf' | 'doc' | 'docx' | 'pptx' | 'image' | 'video' | 'link';
   fileSize?: number;
   mimeType?: string;
   fileData?: string;
+  extractedText?: string;
   hasLocalFile?: boolean;
 }
 
@@ -38,6 +40,8 @@ export interface SubjectItem {
   id: string;
   name: string;
   driveLink?: string;
+  color?: string;
+  systemPrompt?: string;
 }
 
 export type WidgetSlot = 'full_column' | 'right_bottom' | 'left_bottom' | 'center_bottom';
@@ -104,7 +108,21 @@ export type ShortcutActionId =
 
 export type ImageLayoutMode = 'inline' | 'wrap-left' | 'wrap-right' | 'behind' | 'front';
 
-export type DrawingToolType = 'pen' | 'highlighter' | 'arrow' | 'line' | 'rect' | 'eraser';
+export type DrawingToolType =
+  | 'pen'
+  | 'smooth'
+  | 'highlighter'
+  | 'arrow'
+  | 'line'
+  | 'rect'
+  | 'circle'
+  | 'triangle'
+  | 'eraser';
+
+export type PaperBackgroundType = 'blank' | 'grid' | 'lined' | 'dotted';
+export type AiResponseStyle = 'concise' | 'standard' | 'in-depth';
+export type AiResponseLanguage = 'it' | 'en';
+export type StudyDifficulty = 'basic' | 'intermediate' | 'exam';
 
 export interface UserPreferences {
   bgIndex: number;
@@ -116,6 +134,11 @@ export interface UserPreferences {
   selectedModel: string;
   fontFamily?: string;
   fontSize?: number;
+  editorLineHeight?: number;
+  paperBackground?: PaperBackgroundType;
+  aiResponseStyle?: AiResponseStyle;
+  aiResponseLanguage?: AiResponseLanguage;
+  studyDifficulty?: StudyDifficulty;
   showWeatherWidget?: boolean;
   compactMode?: boolean;
   accentColor?: string;
@@ -149,6 +172,7 @@ export interface AttachedFile {
   name: string;
   mimeType: string;
   data: string; // base64
+  textData?: string;
 }
 
 export interface DialogOptions {

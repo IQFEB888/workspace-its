@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { PageItem } from '../types';
 import { groupPagesByFolder, reorderIdeFolders } from '../utils/ideTheme';
 
@@ -14,6 +14,12 @@ interface IdeExplorerPaneProps {
   isMindMapOpen: boolean;
   isCollapsed?: boolean;
   hideWindowHeader?: boolean;
+  editingPageId?: string | null;
+  setEditingPageId?: (id: string | null) => void;
+  onSavePageName?: (pageId: string, newName: string) => void;
+  editingFolderName?: string | null;
+  setEditingFolderName?: (name: string | null) => void;
+  onSaveFolderName?: (oldName: string, newName: string) => void;
   onHeaderDragStart?: (e: React.DragEvent) => void;
   onHeaderDragEnd?: () => void;
   onToggleCollapse?: () => void;
@@ -27,6 +33,7 @@ interface IdeExplorerPaneProps {
   onRenamePage: (pageId: string) => void;
   onDeletePage: (pageId: string) => void;
   onOpenAddMaterial: () => void;
+  onUploadFiles?: (files: FileList | File[]) => void;
   onSelectCenterTab: (tab: 'notes' | 'materials' | 'calendar') => void;
   onOpenStudyReview: () => void;
   onOpenMindMap: () => void;
@@ -104,6 +111,12 @@ export const IdeExplorerPane: React.FC<IdeExplorerPaneProps> = ({
   isMindMapOpen,
   isCollapsed = false,
   hideWindowHeader = false,
+  editingPageId,
+  setEditingPageId,
+  onSavePageName,
+  editingFolderName,
+  setEditingFolderName,
+  onSaveFolderName,
   onHeaderDragStart,
   onHeaderDragEnd,
   onToggleCollapse,
@@ -117,6 +130,7 @@ export const IdeExplorerPane: React.FC<IdeExplorerPaneProps> = ({
   onRenamePage,
   onDeletePage,
   onOpenAddMaterial,
+  onUploadFiles,
   onSelectCenterTab,
   onOpenStudyReview,
   onOpenMindMap,
@@ -128,8 +142,12 @@ export const IdeExplorerPane: React.FC<IdeExplorerPaneProps> = ({
   const [collapsedFolders, setCollapsedFolders] = useState<Record<string, boolean>>({});
   const [draggedItem, setDraggedItem] = useState<DraggedExplorerItem | null>(null);
   const [dropTarget, setDropTarget] = useState<ExplorerDropTarget | null>(null);
+  const [isExternalFileDragOver, setIsExternalFileDragOver] = useState(false);
+  const cancelInlineEditRef = useRef<boolean>(false);
+  const folderClickTimerRef = useRef<number | null>(null);
 
-  const canDragNotes = workspaceMode === 'personal' && !!onMovePageToFolder;
+  const canDragNotes = true;
+  const canMoveNotesToFolder = workspaceMode === 'personal' && !!onMovePageToFolder;
   const canDragFolders = workspaceMode === 'personal' && !!onReorderFolders && !searchQuery.trim();
 
   // Apply global grabbing cursor while actively dragging a file or folder
@@ -281,8 +299,12 @@ export const IdeExplorerPane: React.FC<IdeExplorerPaneProps> = ({
             fromFolder: page.folder
           });
           e.dataTransfer.setData('application/x-ws-note-id', page.id);
+          e.dataTransfer.setData(
+            'application/x-ws-chat-attach',
+            JSON.stringify({ kind: 'note', id: page.id, name: page.name })
+          );
           e.dataTransfer.setData('text/plain', page.name);
-          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.effectAllowed = 'copyMove';
 
           const ghost = createExplorerDragGhost(page.name, 'note');
           try {
@@ -300,42 +322,88 @@ export const IdeExplorerPane: React.FC<IdeExplorerPaneProps> = ({
         } ${isBeingDragged ? 'is-dragging' : ''}`}
       >
         {canDragNotes && (
-          <span className="ide-explorer-drag-handle" aria-hidden="true" title="Trascina per spostare">
+          <span className="ide-explorer-drag-handle" aria-hidden="true" title="Trascina in una cartella o nella Chat AI">
             ⋮⋮
           </span>
         )}
-        <button
-          type="button"
-          className="ide-explorer-row-main"
-          onClick={() => {
-            onSelectCenterTab('notes');
-            onSelectPage(page.id);
-          }}
-          title={`${page.name}${canDragNotes ? ' — trascina per spostare in una cartella o nella root' : ''}`}
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            className="ide-explorer-file-icon"
-            aria-hidden="true"
+        {editingPageId === page.id ? (
+          <input
+            type="text"
+            className="ide-explorer-inline-input"
+            defaultValue={page.name}
+            autoFocus
+            onClick={e => e.stopPropagation()}
+            onFocus={e => {
+              cancelInlineEditRef.current = false;
+              e.target.select();
+            }}
+            onBlur={e => {
+              if (!cancelInlineEditRef.current) {
+                const val = e.target.value.trim();
+                if (val && val !== page.name && onSavePageName) {
+                  onSavePageName(page.id, val);
+                }
+              }
+              cancelInlineEditRef.current = false;
+              setEditingPageId?.(null);
+            }}
+            onKeyDown={e => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                e.currentTarget.blur();
+              } else if (e.key === 'Escape') {
+                e.preventDefault();
+                cancelInlineEditRef.current = true;
+                setEditingPageId?.(null);
+              }
+            }}
+          />
+        ) : (
+          <button
+            type="button"
+            className="ide-explorer-row-main"
+            onClick={() => {
+              onSelectCenterTab('notes');
+              onSelectPage(page.id);
+            }}
+            onDoubleClick={e => {
+              e.stopPropagation();
+              if (setEditingPageId) {
+                setEditingPageId(page.id);
+              } else {
+                onRenamePage(page.id);
+              }
+            }}
+            title={`${page.name} (Doppio click per rinominare)`}
           >
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <polyline points="14 2 14 8 20 8" />
-            <line x1="16" y1="13" x2="8" y2="13" />
-            <line x1="16" y1="17" x2="8" y2="17" />
-          </svg>
-          <span className="ide-explorer-row-name">{page.name}</span>
-        </button>
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              className="ide-explorer-file-icon"
+              aria-hidden="true"
+            >
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" y1="13" x2="8" y2="13" />
+              <line x1="16" y1="17" x2="8" y2="17" />
+            </svg>
+            <span className="ide-explorer-row-name">{page.name}</span>
+          </button>
+        )}
         <div className="ide-explorer-row-actions">
           <button
             type="button"
             onClick={e => {
               e.stopPropagation();
-              onRenamePage(page.id);
+              if (setEditingPageId) {
+                setEditingPageId(page.id);
+              } else {
+                onRenamePage(page.id);
+              }
             }}
             title="Rinomina scheda"
             aria-label={`Rinomina ${page.name}`}
@@ -360,12 +428,48 @@ export const IdeExplorerPane: React.FC<IdeExplorerPaneProps> = ({
     );
   };
 
-  const isDraggingNote = draggedItem?.kind === 'note';
+  const isDraggingNote = draggedItem?.kind === 'note' && canMoveNotesToFolder;
   const isDraggingFolder = draggedItem?.kind === 'folder';
   const isRootDropActive = dropTarget?.kind === 'root';
 
+  const hasExternalFiles = (dt: DataTransfer) =>
+    Array.from(dt.types || []).includes('Files') &&
+    !Array.from(dt.types || []).includes('application/x-ws-note-id') &&
+    !Array.from(dt.types || []).includes('application/x-ws-folder-name');
+
   return (
-    <aside className="ide-explorer-pane" aria-label="Explorer Appunti">
+    <aside
+      className={`ide-explorer-pane ${isExternalFileDragOver ? 'is-file-drop-active' : ''}`}
+      aria-label="Explorer Appunti"
+      onDragOver={e => {
+        if (!onUploadFiles || !hasExternalFiles(e.dataTransfer)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+        if (!isExternalFileDragOver) setIsExternalFileDragOver(true);
+      }}
+      onDragLeave={e => {
+        if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+        setIsExternalFileDragOver(false);
+      }}
+      onDrop={e => {
+        if (!onUploadFiles || !hasExternalFiles(e.dataTransfer)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setIsExternalFileDragOver(false);
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          onUploadFiles(e.dataTransfer.files);
+        }
+      }}
+    >
+      {isExternalFileDragOver && (
+        <div className="ide-explorer-file-drop-overlay" aria-hidden="true">
+          <div className="ide-explorer-file-drop-card">
+            <span className="ide-file-drop-icon">📂</span>
+            <strong>Rilascia per caricare</strong>
+            <span>PDF, DOCX, PPTX o immagini</span>
+          </div>
+        </div>
+      )}
       {/* Draggable Monospace Window Header */}
       {!hideWindowHeader && (
         <div
@@ -672,33 +776,95 @@ export const IdeExplorerPane: React.FC<IdeExplorerPaneProps> = ({
                     ⋮⋮
                   </span>
                 )}
-                <button
-                  type="button"
-                  className="ide-explorer-folder-toggle"
-                  onClick={() =>
-                    setCollapsedFolders(prev => ({ ...prev, [folder.name]: !prev[folder.name] }))
-                  }
-                >
-                  <span className="ide-explorer-folder-caret">{isOpen ? '▾' : '▸'}</span>
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="#f59e0b"
-                    strokeWidth="2"
-                    aria-hidden="true"
+                {editingFolderName === folder.name ? (
+                  <input
+                    type="text"
+                    className="ide-explorer-inline-input"
+                    defaultValue={folder.name}
+                    autoFocus
+                    onClick={e => e.stopPropagation()}
+                    onFocus={e => {
+                      cancelInlineEditRef.current = false;
+                      e.target.select();
+                    }}
+                    onBlur={e => {
+                      if (!cancelInlineEditRef.current) {
+                        const val = e.target.value.trim();
+                        if (val && val !== folder.name && onSaveFolderName) {
+                          onSaveFolderName(folder.name, val);
+                        }
+                      }
+                      cancelInlineEditRef.current = false;
+                      setEditingFolderName?.(null);
+                    }}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        e.currentTarget.blur();
+                      } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        cancelInlineEditRef.current = true;
+                        setEditingFolderName?.(null);
+                      }
+                    }}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    className="ide-explorer-folder-toggle"
+                    onClick={() => {
+                      if (folderClickTimerRef.current) {
+                        window.clearTimeout(folderClickTimerRef.current);
+                      }
+                      folderClickTimerRef.current = window.setTimeout(() => {
+                        setCollapsedFolders(prev => ({ ...prev, [folder.name]: !prev[folder.name] }));
+                        folderClickTimerRef.current = null;
+                      }, 180);
+                    }}
+                    onDoubleClick={e => {
+                      e.stopPropagation();
+                      if (folderClickTimerRef.current) {
+                        window.clearTimeout(folderClickTimerRef.current);
+                        folderClickTimerRef.current = null;
+                      }
+                      setEditingFolderName?.(folder.name);
+                    }}
+                    title={`${folder.name} (Doppio click per rinominare)`}
                   >
-                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-                  </svg>
-                  <span className="ide-explorer-folder-name">{folder.name}</span>
-                  {isNoteDropTarget ? (
-                    <span className="ide-explorer-drop-badge">Rilascia qui</span>
-                  ) : (
-                    <span className="ide-explorer-folder-count">{folder.pages.length}</span>
-                  )}
-                </button>
+                    <span className="ide-explorer-folder-caret">{isOpen ? '▾' : '▸'}</span>
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#f59e0b"
+                      strokeWidth="2"
+                      aria-hidden="true"
+                    >
+                      <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                    </svg>
+                    <span className="ide-explorer-folder-name">{folder.name}</span>
+                    {isNoteDropTarget ? (
+                      <span className="ide-explorer-drop-badge">Rilascia qui</span>
+                    ) : (
+                      <span className="ide-explorer-folder-count">{folder.pages.length}</span>
+                    )}
+                  </button>
+                )}
                 <div className="ide-explorer-folder-actions">
+                  {setEditingFolderName && (
+                    <button
+                      type="button"
+                      onClick={e => {
+                        e.stopPropagation();
+                        setEditingFolderName(folder.name);
+                      }}
+                      title={`Rinomina cartella ${folder.name}`}
+                      aria-label={`Rinomina cartella ${folder.name}`}
+                    >
+                      ✎
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={e => {

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { PageItem, SubjectItem } from '../types';
+import { AiResponseLanguage, PageItem, StudyDifficulty, SubjectItem } from '../types';
 import {
   StudyFlashcard,
   StudyQuizQuestion,
@@ -24,6 +24,8 @@ interface StudyReviewModalProps {
   isSharedMode?: boolean;
   apiKeys: string[];
   selectedKeyIndex: number;
+  studyDifficulty?: StudyDifficulty;
+  aiResponseLanguage?: AiResponseLanguage;
   onNotify: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
 
@@ -79,6 +81,8 @@ export const StudyReviewModal: React.FC<StudyReviewModalProps> = ({
   isSharedMode = false,
   apiKeys,
   selectedKeyIndex,
+  studyDifficulty = 'intermediate',
+  aiResponseLanguage = 'it',
   onNotify
 }) => {
   const [mode, setMode] = useState<'flashcards' | 'quiz'>('flashcards');
@@ -191,15 +195,23 @@ export const StudyReviewModal: React.FC<StudyReviewModalProps> = ({
             ...validKeys.slice(0, selectedKeyIndex % validKeys.length)
           ];
 
+          const diffDirective =
+            studyDifficulty === 'basic'
+              ? 'Livello BASE: concentrati su concetti fondamentali e definizioni chiare.'
+              : studyDifficulty === 'exam'
+              ? 'Livello ESAME ITS: domande rigorose, casi limite, ragionamento applicato e dettagli tecnici.'
+              : 'Livello INTERMEDIO: equilibrio tra teoria, applicazioni pratiche e collegamenti.';
+          const langLabel = aiResponseLanguage === 'en' ? 'in inglese' : 'in italiano';
+
           const prompt =
             targetMode === 'flashcards'
-              ? `Sei un docente ITS di "${subjLabel}". Crea un mazzo NUOVO e vario di 8 flashcard chiare e precise basate ESCLUSIVAMENTE sugli appunti seguenti (in italiano).
+              ? `Sei un docente ITS di "${subjLabel}". ${diffDirective} Crea un mazzo NUOVO e vario di 8 flashcard chiare e precise basate ESCLUSIVAMENTE sugli appunti seguenti (${langLabel}).
 Restituisci SOLO un JSON valido (nessun testo extra, nessun markdown):
 {"flashcards":[{"front":"domanda concisa","back":"risposta chiara e completa","tag":"argomento"}]}
 
 APPUNTI:
 ${plainText.slice(0, 8000)}`
-              : `Sei un docente ITS di "${subjLabel}". Crea un quiz verifica NUOVO e vario di 6 domande a scelta multipla (esattamente 4 opzioni ciascuna) basate ESCLUSIVAMENTE sugli appunti seguenti (in italiano).
+              : `Sei un docente ITS di "${subjLabel}". ${diffDirective} Crea un quiz verifica NUOVO e vario di 6 domande a scelta multipla (esattamente 4 opzioni ciascuna) basate ESCLUSIVAMENTE sugli appunti seguenti (${langLabel}).
 Restituisci SOLO un JSON valido (nessun testo extra, nessun markdown):
 {"quiz":[{"question":"domanda verifica","options":["A","B","C","D"],"correctIndex":0,"explanation":"breve spiegazione della risposta corretta","tag":"argomento"}]}
 

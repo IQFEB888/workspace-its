@@ -3,6 +3,7 @@
  * Linear/Notion style dashboard with Firebase Cloud Firestore Real-time Sync & Google Auth
  */
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { User, onAuthStateChanged, signInWithPopup, signOut, GoogleAuthProvider } from 'firebase/auth';
 import { marked } from 'marked';
 import { auth, calendarAuth } from './firebase';
@@ -22,7 +23,11 @@ import {
   ShortcutActionId,
   ImageLayoutMode,
   DrawingToolType,
-  CalendarEventItem
+  CalendarEventItem,
+  AiResponseStyle,
+  AiResponseLanguage,
+  StudyDifficulty,
+  PaperBackgroundType
 } from './types';
 import { WorkspaceService, DEFAULT_SUBJECTS, DEFAULT_PAGES } from './services/workspaceService';
 import { saveFileToIndexedDB, getFileFromIndexedDB, deleteFileFromIndexedDB } from './services/fileStorage';
@@ -38,6 +43,25 @@ import { SplitScreenPane } from './components/SplitScreenPane';
 import { ExportDispensaModal } from './components/ExportDispensaModal';
 import { IdeTopHeader } from './components/IdeTopHeader';
 import { IdeExplorerPane } from './components/IdeExplorerPane';
+import { SubjectCustomizeModal } from './components/SubjectCustomizeModal';
+import { DocumentSlidePreview } from './components/DocumentSlidePreview';
+import { InteractiveRulerOverlay } from './components/InteractiveRulerOverlay';
+import {
+  exportActiveNoteToMarkdown,
+  exportActiveNoteToHtml,
+  printActiveNoteToPdf
+} from './utils/exporters';
+import {
+  DEFAULT_RULER_STATE,
+  RulerState,
+  buildEnhancedSvgElementString,
+  snapPointToRuler
+} from './utils/drawingTools';
+import {
+  base64DataUrlToUint8Array,
+  extractDocumentPreview,
+  getStudyFileExt
+} from './utils/documentParser';
 import {
   UiStyleMode,
   IdeThemeMode,
@@ -194,6 +218,11 @@ export default function App() {
   const [aiUndoHtmlSnapshot, setAiUndoHtmlSnapshot] = useState<string | null>(null);
   const [fontFamily, setFontFamily] = useState<string>('plus-jakarta');
   const [fontSize, setFontSize] = useState<number>(15);
+  const [editorLineHeight, setEditorLineHeight] = useState<number>(1.65);
+  const [paperBackground, setPaperBackground] = useState<PaperBackgroundType>('blank');
+  const [aiResponseStyle, setAiResponseStyle] = useState<AiResponseStyle>('standard');
+  const [aiResponseLanguage, setAiResponseLanguage] = useState<AiResponseLanguage>('it');
+  const [studyDifficulty, setStudyDifficulty] = useState<StudyDifficulty>('intermediate');
   const [toolbarPxSize, setToolbarPxSize] = useState<number>(15);
   const [showWeatherWidget, setShowWeatherWidget] = useState<boolean>(true);
   const [compactMode, setCompactMode] = useState<boolean>(false);
@@ -236,9 +265,16 @@ export default function App() {
   const [drawingTool, setDrawingTool] = useState<DrawingToolType>('pen');
   const [drawingColor, setDrawingColor] = useState<string>('#38bdf8');
   const [drawingWidth, setDrawingWidth] = useState<number>(3);
+  const [drawingDashed, setDrawingDashed] = useState<boolean>(false);
+  const [drawingFilled, setDrawingFilled] = useState<boolean>(false);
+  const [drawingStylusOnly, setDrawingStylusOnly] = useState<boolean>(false);
+  const [rulerState, setRulerState] = useState<RulerState>(DEFAULT_RULER_STATE);
+  const [drawingRedoCount, setDrawingRedoCount] = useState<number>(0);
+  const [isChatDropOver, setIsChatDropOver] = useState<boolean>(false);
   const activeDrawPointsRef = useRef<Array<{ x: number; y: number }>>([]);
   const isPointerDrawingRef = useRef<boolean>(false);
   const tempDrawElementRef = useRef<SVGElement | null>(null);
+  const drawingRedoStackRef = useRef<string[]>([]);
 
   // Selected Movable / Anchored Image & Post-Esc Drawing State in Notes
   const [selectedImageEl, setSelectedImageEl] = useState<HTMLImageElement | null>(null);
@@ -398,7 +434,8 @@ export default function App() {
     size: number;
     base64: string;
     mimeType: string;
-    fileType: 'pdf' | 'image' | 'doc';
+    fileType: 'pdf' | 'image' | 'doc' | 'docx' | 'pptx';
+    extractedText?: string;
   } | null>(null);
   const [customMaterialName, setCustomMaterialName] = useState<string>('');
   const [customMaterialCategory, setCustomMaterialCategory] = useState<string>('Lezioni');
@@ -426,8 +463,25 @@ export default function App() {
     resolver: null
   });
 
-  // Toasts
+  // Toasts & Inline Rename / Quick Menus State
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [editingPageId, setEditingPageId] = useState<string | null>(null);
+  const [editingPageOrigin, setEditingPageOrigin] = useState<'explorer' | 'tab'>('tab');
+  const [editingFolderName, setEditingFolderName] = useState<string | null>(null);
+  const [editingSubjectId, setEditingSubjectId] = useState<string | null>(null);
+  const [editingMaterialId, setEditingMaterialId] = useState<string | null>(null);
+  const [customizingSubject, setCustomizingSubject] = useState<SubjectItem | null>(null);
+  const [isExportMenuOpen, setIsExportMenuOpen] = useState<boolean>(false);
+  const [exportMenuPos, setExportMenuPos] = useState<{ top: number; right: number } | null>(null);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
+  const exportMenuPopoverRef = useRef<HTMLDivElement>(null);
+  const cancelInlineRenameRef = useRef<boolean>(false);
+  const [selectionBar, setSelectionBar] = useState<{
+    visible: boolean;
+    x: number;
+    y: number;
+    text: string;
+  }>({ visible: false, x: 0, y: 0, text: '' });
 
   // Context Menu State
   const [contextMenu, setContextMenu] = useState<{
@@ -665,6 +719,21 @@ export default function App() {
     }
     if (Array.isArray(localPref.savedPenColors)) {
       setSavedPenColors(localPref.savedPenColors);
+    }
+    if (typeof localPref.editorLineHeight === 'number' && Number.isFinite(localPref.editorLineHeight)) {
+      setEditorLineHeight(localPref.editorLineHeight);
+    }
+    if (localPref.paperBackground) {
+      setPaperBackground(localPref.paperBackground);
+    }
+    if (localPref.aiResponseStyle) {
+      setAiResponseStyle(localPref.aiResponseStyle);
+    }
+    if (localPref.aiResponseLanguage) {
+      setAiResponseLanguage(localPref.aiResponseLanguage);
+    }
+    if (localPref.studyDifficulty) {
+      setStudyDifficulty(localPref.studyDifficulty);
     }
 
     const localSubs = WorkspaceService.getLocalSubjects();
@@ -1616,6 +1685,72 @@ export default function App() {
     }
   };
 
+  const handleSelectEditorLineHeight = (lh: number) => {
+    const clamped = Math.max(1.2, Math.min(2.2, lh));
+    setEditorLineHeight(clamped);
+    WorkspaceService.saveLocalPreferences({ editorLineHeight: clamped });
+    if (currentUser) {
+      WorkspaceService.saveUserPreferencesToCloud(currentUser.uid, { editorLineHeight: clamped });
+    }
+  };
+
+  const handleSelectPaperBackground = (bg: PaperBackgroundType) => {
+    setPaperBackground(bg);
+    WorkspaceService.saveLocalPreferences({ paperBackground: bg });
+    if (currentUser) {
+      WorkspaceService.saveUserPreferencesToCloud(currentUser.uid, { paperBackground: bg });
+    }
+  };
+
+  const handleSelectAiResponseStyle = (style: AiResponseStyle) => {
+    setAiResponseStyle(style);
+    WorkspaceService.saveLocalPreferences({ aiResponseStyle: style });
+    if (currentUser) {
+      WorkspaceService.saveUserPreferencesToCloud(currentUser.uid, { aiResponseStyle: style });
+    }
+  };
+
+  const handleSelectAiResponseLanguage = (lang: AiResponseLanguage) => {
+    setAiResponseLanguage(lang);
+    WorkspaceService.saveLocalPreferences({ aiResponseLanguage: lang });
+    if (currentUser) {
+      WorkspaceService.saveUserPreferencesToCloud(currentUser.uid, { aiResponseLanguage: lang });
+    }
+  };
+
+  const handleSelectStudyDifficulty = (diff: StudyDifficulty) => {
+    setStudyDifficulty(diff);
+    WorkspaceService.saveLocalPreferences({ studyDifficulty: diff });
+    if (currentUser) {
+      WorkspaceService.saveUserPreferencesToCloud(currentUser.uid, { studyDifficulty: diff });
+    }
+  };
+
+  // Close quick export menu when clicking outside
+  useEffect(() => {
+    if (!isExportMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      const inTrigger = exportMenuRef.current && exportMenuRef.current.contains(target);
+      const inMenu = exportMenuPopoverRef.current && exportMenuPopoverRef.current.contains(target);
+      if (!inTrigger && !inMenu) {
+        setIsExportMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsExportMenuOpen(false);
+    };
+    const onResize = () => setIsExportMenuOpen(false);
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [isExportMenuOpen]);
+
   // Weather widget visibility toggle
   const handleToggleWeatherWidget = (show: boolean) => {
     setShowWeatherWidget(show);
@@ -1843,24 +1978,20 @@ export default function App() {
   ]);
 
   // IDE Explorer Folders CRUD & Drag-to-Folder
-  const handleCreateIdeFolder = async () => {
+  const handleCreateIdeFolder = () => {
     if (workspaceMode === 'shared') {
       showToast('Le cartelle Explorer sono disponibili nello Spazio Personale.', 'error');
       return;
     }
-    const folderName = await openCustomDialog({
-      title: '📁 Nuova Cartella Appunti',
-      description: `Crea una cartella per organizzare le note di <b>${activeSubject}</b>.`,
-      fields: [{ placeholder: 'Es. Lezioni Teoria, Esercizi, Esame...', value: '' }],
-      confirmText: 'Crea Cartella'
-    });
-    const clean = (folderName || '').trim();
-    if (!clean) return;
+    const currentList = ideFoldersBySubject[activeSubject] || [];
+    let clean = 'Nuova Cartella';
+    let idx = 1;
+    while (currentList.some(f => f.toLowerCase() === clean.toLowerCase())) {
+      idx++;
+      clean = `Nuova Cartella ${idx}`;
+    }
     setIdeFoldersBySubject(prev => {
       const list = prev[activeSubject] || [];
-      if (list.some(f => f.toLowerCase() === clean.toLowerCase())) {
-        return prev;
-      }
       const next = { ...prev, [activeSubject]: [...list, clean] };
       WorkspaceService.saveLocalPreferences({ ideFoldersBySubject: next });
       if (currentUser) {
@@ -1868,7 +1999,36 @@ export default function App() {
       }
       return next;
     });
-    showToast(`Cartella "${clean}" creata!`);
+    setEditingFolderName(clean);
+  };
+
+  const handleSaveFolderName = (oldName: string, newName: string) => {
+    const trimmed = newName.trim();
+    if (!trimmed || oldName === trimmed) return;
+    setIdeFoldersBySubject(prev => {
+      const list = prev[activeSubject] || [];
+      const updatedList = list.map(f => (f === oldName ? trimmed : f));
+      const next = { ...prev, [activeSubject]: updatedList };
+      WorkspaceService.saveLocalPreferences({ ideFoldersBySubject: next });
+      if (currentUser) {
+        WorkspaceService.saveUserPreferencesToCloud(currentUser.uid, { ideFoldersBySubject: next });
+      }
+      return next;
+    });
+
+    const currentSubPages = pages[activeSubject] || [];
+    const updatedPages = currentSubPages.map(p =>
+      p.folder === oldName ? { ...p, folder: trimmed } : p
+    );
+    const nextPagesMap = { ...pages, [activeSubject]: updatedPages };
+    setPages(nextPagesMap);
+    WorkspaceService.saveLocalPages(nextPagesMap);
+    if (currentUser) {
+      updatedPages.filter(p => p.folder === trimmed).forEach(p => {
+        WorkspaceService.savePageToCloud(currentUser.uid, activeSubject, p);
+      });
+    }
+    showToast('Cartella rinominata!');
   };
 
   const handleMovePageToFolder = async (pageId: string, folderName: string | undefined) => {
@@ -2432,49 +2592,142 @@ export default function App() {
   };
 
   // Add New Subject
-  const handleAddNewSubject = async () => {
-    const newSubName = await openCustomDialog({
-      title: '📚 Nuova Materia',
-      description: 'Inserisci il nome del nuovo corso o materia da aggiungere al tuo workspace.',
-      fields: [{ placeholder: 'Es. Sistemi Cloud, Cybersecurity...', value: '' }],
-      confirmText: 'Crea Materia'
+  const handleAddNewSubject = () => {
+    let cleanSub = 'Nuova Materia';
+    let idx = 1;
+    while (subjects.some(s => s.id === cleanSub)) {
+      idx++;
+      cleanSub = `Materia ${idx}`;
+    }
+
+    const newSubItem: SubjectItem = { id: cleanSub, name: cleanSub, driveLink: '' };
+    const newPage: PageItem = {
+      id: 'page_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+      name: 'Appunti Principali',
+      content: '',
+      order: 0
+    };
+
+    const updatedSubs = [...subjects, newSubItem];
+    const updatedPages = { ...pages, [cleanSub]: [newPage] };
+
+    setSubjects(updatedSubs);
+    setPages(updatedPages);
+    setActiveSubject(cleanSub);
+    setActivePageId(newPage.id);
+    setEditingSubjectId(cleanSub);
+
+    WorkspaceService.saveLocalPages(updatedPages);
+    WorkspaceService.saveLocalPreferences({ activeSubject: cleanSub, activePageId: newPage.id });
+
+    if (currentUser) {
+      WorkspaceService.saveSubjectToCloud(currentUser.uid, newSubItem);
+      WorkspaceService.savePageToCloud(currentUser.uid, cleanSub, newPage);
+      WorkspaceService.saveUserPreferencesToCloud(currentUser.uid, {
+        activeSubject: cleanSub,
+        activePageId: newPage.id
+      });
+    }
+  };
+
+  // Rename Subject Inline (atomic cascade across pages, materials, chats, folders, local & cloud)
+  const handleSaveSubjectName = async (oldId: string, rawNewName: string) => {
+    const cleanNew = rawNewName.trim();
+    if (!cleanNew || cleanNew === oldId) return;
+    if (subjects.some(s => s.id.toLowerCase() === cleanNew.toLowerCase() && s.id !== oldId)) {
+      showToast(`Esiste già una materia chiamata "${cleanNew}".`, 'error');
+      return;
+    }
+
+    const oldSub = subjects.find(s => s.id === oldId);
+    const updatedSubItem: SubjectItem = {
+      ...(oldSub || { id: oldId, name: oldId }),
+      id: cleanNew,
+      name: cleanNew
+    };
+    const nextSubs = subjects.map(s => (s.id === oldId ? updatedSubItem : s));
+
+    const nextPages = { ...pages };
+    nextPages[cleanNew] = nextPages[oldId] || [];
+    delete nextPages[oldId];
+
+    const nextMaterials = { ...materials };
+    if (nextMaterials[oldId]) {
+      nextMaterials[cleanNew] = nextMaterials[oldId];
+      delete nextMaterials[oldId];
+    }
+
+    const nextChats = { ...chats };
+    if (nextChats[oldId]) {
+      nextChats[cleanNew] = nextChats[oldId];
+      delete nextChats[oldId];
+    }
+
+    const nextFolders = { ...ideFoldersBySubject };
+    if (nextFolders[oldId]) {
+      nextFolders[cleanNew] = nextFolders[oldId];
+      delete nextFolders[oldId];
+    }
+
+    const localMeta = WorkspaceService.getLocalSubjectMeta();
+    if (localMeta[oldId]) {
+      localMeta[cleanNew] = localMeta[oldId];
+      delete localMeta[oldId];
+      WorkspaceService.saveLocalSubjectMeta(localMeta);
+    }
+
+    setSubjects(nextSubs);
+    setPages(nextPages);
+    setMaterials(nextMaterials);
+    setChats(nextChats);
+    setIdeFoldersBySubject(nextFolders);
+    if (activeSubject === oldId) {
+      setActiveSubject(cleanNew);
+    }
+
+    WorkspaceService.saveLocalPages(nextPages);
+    WorkspaceService.saveLocalMaterials(nextMaterials);
+    WorkspaceService.saveLocalChats(nextChats);
+    WorkspaceService.saveLocalPreferences({
+      activeSubject: activeSubject === oldId ? cleanNew : activeSubject,
+      ideFoldersBySubject: nextFolders
     });
 
-    if (newSubName && newSubName.trim()) {
-      const cleanSub = newSubName.trim();
-      if (subjects.some(s => s.id === cleanSub)) {
-        showToast('Questa materia esiste già!', 'error');
-        return;
+    if (currentUser) {
+      await WorkspaceService.saveSubjectToCloud(currentUser.uid, updatedSubItem);
+      for (const p of nextPages[cleanNew] || []) {
+        await WorkspaceService.savePageToCloud(currentUser.uid, cleanNew, p);
       }
-      const newSubItem: SubjectItem = { id: cleanSub, name: cleanSub, driveLink: '' };
-      const newPage: PageItem = {
-        id: 'page_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
-        name: 'Appunti Principali',
-        content: '',
-        order: 0
-      };
-
-      const updatedSubs = [...subjects, newSubItem];
-      const updatedPages = { ...pages, [cleanSub]: [newPage] };
-
-      setSubjects(updatedSubs);
-      setPages(updatedPages);
-      setActiveSubject(cleanSub);
-      setActivePageId(newPage.id);
-
-      WorkspaceService.saveLocalPages(updatedPages);
-      WorkspaceService.saveLocalPreferences({ activeSubject: cleanSub, activePageId: newPage.id });
-
-      if (currentUser) {
-        await WorkspaceService.saveSubjectToCloud(currentUser.uid, newSubItem);
-        await WorkspaceService.savePageToCloud(currentUser.uid, cleanSub, newPage);
-        await WorkspaceService.saveUserPreferencesToCloud(currentUser.uid, {
-          activeSubject: cleanSub,
-          activePageId: newPage.id
-        });
+      for (const m of nextMaterials[cleanNew] || []) {
+        await WorkspaceService.saveMaterialToCloud(currentUser.uid, cleanNew, m);
       }
-      showToast(`Materia "${cleanSub}" creata con successo!`);
+      await WorkspaceService.deleteSubjectFromCloud(currentUser.uid, oldId);
+      await WorkspaceService.saveUserPreferencesToCloud(currentUser.uid, {
+        activeSubject: activeSubject === oldId ? cleanNew : activeSubject,
+        ideFoldersBySubject: nextFolders
+      });
     }
+    showToast(`Materia rinominata in "${cleanNew}"!`);
+  };
+
+  // Save Subject Color & Custom AI Tutor System Prompt
+  const handleSaveSubjectMeta = async (
+    subjectId: string,
+    meta: { color: string; systemPrompt: string }
+  ) => {
+    const nextSubs = subjects.map(s =>
+      s.id === subjectId ? { ...s, color: meta.color, systemPrompt: meta.systemPrompt } : s
+    );
+    setSubjects(nextSubs);
+    const localMeta = WorkspaceService.getLocalSubjectMeta();
+    localMeta[subjectId] = { color: meta.color, systemPrompt: meta.systemPrompt };
+    WorkspaceService.saveLocalSubjectMeta(localMeta);
+
+    const updatedSub = nextSubs.find(s => s.id === subjectId);
+    if (currentUser && updatedSub) {
+      await WorkspaceService.saveSubjectToCloud(currentUser.uid, updatedSub);
+    }
+    showToast(`Personalizzazione salvata per "${subjectId}"!`);
   };
 
   // Delete Subject with Cascade Cleanup
@@ -2633,42 +2886,47 @@ export default function App() {
     }
   };
 
-  // Add New Page in active subject (optionally inside an IDE Explorer folder)
-  const handleAddNewPage = async (folderName?: string | React.MouseEvent) => {
+  // Add New Page in active subject immediately with inline selected name (no popup)
+  const handleAddNewPage = async (
+    folderName?: string | React.MouseEvent,
+    origin: 'explorer' | 'tab' = 'tab'
+  ) => {
     const cleanFolder = typeof folderName === 'string' && folderName.trim() ? folderName.trim() : undefined;
     const currentSubPages = pages[activeSubject] || [];
-    const pageName = await openCustomDialog({
-      title: cleanFolder ? `📝 Nuova Nota in "${cleanFolder}"` : '📝 Nuova Pagina Appunti',
-      description: cleanFolder
-        ? `Crea una nuova scheda di appunti nella cartella <b>${cleanFolder}</b> di <b>${activeSubject}</b>.`
-        : `Crea una nuova scheda di appunti in <b>${activeSubject}</b>.`,
-      fields: [{ placeholder: 'Titolo della pagina...', value: `Pagina ${currentSubPages.length + 1}` }],
-      confirmText: 'Crea Pagina'
-    });
+    let defaultName = `Pagina ${currentSubPages.length + 1}`;
+    let counter = currentSubPages.length + 1;
+    while (currentSubPages.some(p => p.name.toLowerCase() === defaultName.toLowerCase())) {
+      counter++;
+      defaultName = `Pagina ${counter}`;
+    }
 
-    if (pageName && pageName.trim()) {
-      const newPage: PageItem = {
-        id: 'page_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
-        name: pageName.trim(),
-        content: '',
-        order: currentSubPages.length,
-        ...(cleanFolder ? { folder: cleanFolder } : {})
-      };
+    const newPage: PageItem = {
+      id: 'page_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+      name: defaultName,
+      content: '',
+      order: currentSubPages.length,
+      ...(cleanFolder ? { folder: cleanFolder } : {})
+    };
 
-      const updated = {
-        ...pages,
-        [activeSubject]: [...currentSubPages, newPage]
-      };
-      setPages(updated);
-      triggerNoteSlideAnimation('from-right');
-      setActivePageId(newPage.id);
-      WorkspaceService.saveLocalPages(updated);
-      WorkspaceService.saveLocalPreferences({ activePageId: newPage.id });
+    const updated = {
+      ...pages,
+      [activeSubject]: [...currentSubPages, newPage]
+    };
+    setPages(updated);
+    setActiveTab('notes');
+    triggerNoteSlideAnimation('from-right');
+    setActivePageId(newPage.id);
+    setEditingPageOrigin(
+      origin === 'explorer' && uiStyle === 'ide' && ideWindows.explorer && !ideCollapsedExplorer
+        ? 'explorer'
+        : 'tab'
+    );
+    setEditingPageId(newPage.id);
+    WorkspaceService.saveLocalPages(updated);
+    WorkspaceService.saveLocalPreferences({ activePageId: newPage.id });
 
-      if (currentUser) {
-        await WorkspaceService.savePageToCloud(currentUser.uid, activeSubject, newPage);
-      }
-      showToast(`Pagina "${pageName.trim()}" creata!`);
+    if (currentUser) {
+      await WorkspaceService.savePageToCloud(currentUser.uid, activeSubject, newPage);
     }
   };
 
@@ -2706,34 +2964,47 @@ export default function App() {
     }
   };
 
-  // Rename Page
-  const handleRenamePage = async (pageId: string) => {
+  // Trigger inline rename for a page (no popup)
+  const handleRenamePage = (pageId: string, origin: 'explorer' | 'tab' = 'tab') => {
+    setEditingPageOrigin(origin);
+    setEditingPageId(pageId);
+  };
+
+  // Persist inline page rename for both personal and shared room modes
+  const handleSavePageName = async (pageId: string, newName: string) => {
+    const trimmed = newName.trim();
+    if (!trimmed) return;
+
+    if (workspaceMode === 'shared') {
+      if (!activeRoomId) return;
+      const roomPage = activeRoomPages.find(p => p.id === pageId);
+      if (!roomPage || roomPage.name === trimmed) return;
+      setActiveRoomPages(prev =>
+        prev.map(p => (p.id === pageId ? { ...p, name: trimmed } : p))
+      );
+      await WorkspaceService.saveRoomPage(activeRoomId, {
+        ...roomPage,
+        name: trimmed
+      });
+      return;
+    }
+
     const currentSubPages = pages[activeSubject] || [];
     const page = currentSubPages.find(p => p.id === pageId);
-    if (!page) return;
+    if (!page || page.name === trimmed) return;
 
-    const newName = await openCustomDialog({
-      title: '✏️ Rinomina Pagina',
-      description: 'Inserisci il nuovo titolo per questa scheda di appunti.',
-      fields: [{ placeholder: 'Titolo pagina...', value: page.name }],
-      confirmText: 'Salva'
-    });
+    const updatedPages = currentSubPages.map(p =>
+      p.id === pageId ? { ...p, name: trimmed } : p
+    );
+    const nextPages = { ...pages, [activeSubject]: updatedPages };
+    setPages(nextPages);
+    WorkspaceService.saveLocalPages(nextPages);
 
-    if (newName && newName.trim()) {
-      const updatedPages = currentSubPages.map(p =>
-        p.id === pageId ? { ...p, name: newName.trim() } : p
-      );
-      const nextPages = { ...pages, [activeSubject]: updatedPages };
-      setPages(nextPages);
-      WorkspaceService.saveLocalPages(nextPages);
-
-      if (currentUser) {
-        await WorkspaceService.savePageToCloud(currentUser.uid, activeSubject, {
-          ...page,
-          name: newName.trim()
-        });
-      }
-      showToast('Pagina rinominata!');
+    if (currentUser) {
+      await WorkspaceService.savePageToCloud(currentUser.uid, activeSubject, {
+        ...page,
+        name: trimmed
+      });
     }
   };
 
@@ -2841,26 +3112,26 @@ export default function App() {
 
   const handleAddNewRoomPage = async () => {
     if (!activeRoomId) return;
-    const pageName = await openCustomDialog({
-      title: '📝 Nuova Scheda di Gruppo',
-      description: 'Crea una nuova scheda di appunti visibile a tutti i membri della stanza.',
-      fields: [{ placeholder: 'Titolo scheda...', value: `Pagina ${activeRoomPages.length + 1}` }],
-      confirmText: 'Crea Scheda'
-    });
-
-    if (pageName && pageName.trim()) {
-      const newPage: PageItem = {
-        id: 'rpage_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
-        name: pageName.trim(),
-        content: `<h3>${pageName.trim()}</h3><p>Inizia a scrivere con i tuoi compagni...</p>`,
-        order: activeRoomPages.length
-      };
-
-      await WorkspaceService.saveRoomPage(activeRoomId, newPage);
-      triggerNoteSlideAnimation('from-right');
-      setActiveRoomPageId(newPage.id);
-      showToast(`Scheda "${pageName.trim()}" aggiunta alla stanza!`);
+    let defaultName = `Pagina ${activeRoomPages.length + 1}`;
+    let counter = activeRoomPages.length + 1;
+    while (activeRoomPages.some(p => p.name.toLowerCase() === defaultName.toLowerCase())) {
+      counter++;
+      defaultName = `Pagina ${counter}`;
     }
+
+    const newPage: PageItem = {
+      id: 'rpage_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+      name: defaultName,
+      content: '',
+      order: activeRoomPages.length
+    };
+
+    setActiveRoomPages(prev => [...prev, newPage]);
+    setActiveTab('notes');
+    triggerNoteSlideAnimation('from-right');
+    setActiveRoomPageId(newPage.id);
+    setEditingPageId(newPage.id);
+    await WorkspaceService.saveRoomPage(activeRoomId, newPage);
   };
 
   const handleDeleteRoomPage = async (pageId: string, e: React.MouseEvent) => {
@@ -2889,25 +3160,9 @@ export default function App() {
     }
   };
 
-  const handleRenameRoomPage = async (pageId: string) => {
+  const handleRenameRoomPage = (pageId: string) => {
     if (!activeRoomId) return;
-    const page = activeRoomPages.find(p => p.id === pageId);
-    if (!page) return;
-
-    const newName = await openCustomDialog({
-      title: '✏️ Rinomina Scheda Condivisa',
-      description: 'Inserisci il nuovo titolo per questa scheda visibile a tutti.',
-      fields: [{ placeholder: 'Titolo scheda...', value: page.name }],
-      confirmText: 'Salva'
-    });
-
-    if (newName && newName.trim()) {
-      await WorkspaceService.saveRoomPage(activeRoomId, {
-        ...page,
-        name: newName.trim()
-      });
-      showToast('Scheda rinominata per il gruppo!');
-    }
+    setEditingPageId(pageId);
   };
 
   // PWA Install & Desktop Direct Install Handler
@@ -3032,10 +3287,13 @@ export default function App() {
     });
   };
 
-  // Record current selection in notes editor so toolbar pixel input can resize selected text
+  // Record current selection in notes editor & show floating Ask-AI bar when text is highlighted
   const handleRecordEditorSelection = () => {
     const sel = window.getSelection();
-    if (!sel || sel.rangeCount === 0 || !notesAreaRef.current) return;
+    if (!sel || sel.rangeCount === 0 || !notesAreaRef.current) {
+      setSelectionBar(prev => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
     const range = sel.getRangeAt(0);
     if (notesAreaRef.current.contains(range.commonAncestorContainer)) {
       lastEditorRangeRef.current = range.cloneRange();
@@ -3049,7 +3307,23 @@ export default function App() {
           setToolbarPxSize(computedPx);
         }
       }
+
+      const selectedText = sel.toString().trim();
+      if (selectedText.length >= 2 && !isDrawingMode && notesStageRef.current) {
+        const rect = range.getBoundingClientRect();
+        const stageRect = notesStageRef.current.getBoundingClientRect();
+        if (rect.width > 0 || rect.height > 0) {
+          const x = Math.max(
+            90,
+            Math.min(stageRect.width - 140, rect.left - stageRect.left + rect.width / 2)
+          );
+          const y = Math.max(8, rect.top - stageRect.top - 42);
+          setSelectionBar({ visible: true, x, y, text: selectedText });
+          return;
+        }
+      }
     }
+    setSelectionBar(prev => (prev.visible ? { ...prev, visible: false } : prev));
   };
 
   // Apply exact pixel (px) font size to selected text in notes, or to whole note if no text is selected
@@ -3217,6 +3491,19 @@ export default function App() {
     }</blockquote><p><br></p>`;
     insertHtmlAtEditorCursor(quoteHtml);
     showToast('💬 Citazione inserita negli appunti!');
+  };
+
+  // Insert Highlighted Callout Box (📌 Nota in Evidenza) directly inline
+  const handleInsertCallout = () => {
+    if (!notesAreaRef.current) return;
+    notesAreaRef.current.focus();
+    const sel = window.getSelection();
+    const selectedText = sel && !sel.isCollapsed ? sel.toString().trim() : '';
+    const calloutHtml = `<div class="its-callout"><strong>📌 Nota in evidenza:</strong> ${
+      selectedText || 'Scrivi qui un concetto chiave, un avviso o un promemoria per l\'esame...'
+    }</div><p><br></p>`;
+    insertHtmlAtEditorCursor(calloutHtml);
+    showToast('📌 Nota in evidenza inserita!');
   };
 
   // Directly insert an interactive syntax-highlighted Code Block Box into #notes-area (no modal)
@@ -4052,7 +4339,8 @@ export default function App() {
       if (
         target.closest('.note-image-floating-bar') ||
         target.closest('.note-table-floating-bar') ||
-        target.closest('.notes-drawing-bar')
+        target.closest('.notes-drawing-bar') ||
+        target.closest('.interactive-ruler-overlay')
       ) {
         return;
       }
@@ -4072,6 +4360,8 @@ export default function App() {
       if (drawingTool === 'eraser') {
         const hitDrawItem = target.closest('[data-draw-item="true"], [data-stroke="true"]');
         if (hitDrawItem && svg.contains(hitDrawItem)) {
+          drawingRedoStackRef.current.push(hitDrawItem.outerHTML);
+          setDrawingRedoCount(drawingRedoStackRef.current.length);
           hitDrawItem.remove();
           handleEditorInput();
         }
@@ -4079,13 +4369,36 @@ export default function App() {
       }
 
       const rect = editor.getBoundingClientRect();
-      const x = e.clientX - rect.left + editor.scrollLeft;
-      const y = e.clientY - rect.top + editor.scrollTop;
+      let x = e.clientX - rect.left + editor.scrollLeft;
+      let y = e.clientY - rect.top + editor.scrollTop;
+      if (
+        rulerState.visible &&
+        rulerState.magnetSnap &&
+        (drawingTool === 'pen' ||
+          drawingTool === 'smooth' ||
+          drawingTool === 'highlighter' ||
+          drawingTool === 'line' ||
+          drawingTool === 'arrow')
+      ) {
+        const snapped = snapPointToRuler({ x, y }, rulerState);
+        if (snapped.snapped) {
+          x = snapped.point.x;
+          y = snapped.point.y;
+        }
+      }
       activeDrawPointsRef.current = [{ x, y }];
       isPointerDrawingRef.current = true;
+      drawingRedoStackRef.current = [];
+      setDrawingRedoCount(0);
 
       const wrapper = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      wrapper.innerHTML = buildSvgElementString(drawingTool, [{ x, y }], drawingColor, drawingWidth);
+      wrapper.innerHTML = buildEnhancedSvgElementString(
+        drawingTool,
+        [{ x, y }],
+        drawingColor,
+        drawingWidth,
+        { dashed: drawingDashed, filled: drawingFilled, shiftKey: e.shiftKey }
+      );
       const firstChild = wrapper.firstElementChild as SVGElement | null;
       if (firstChild) {
         svg.appendChild(firstChild);
@@ -4159,8 +4472,23 @@ export default function App() {
       const svg = editor.querySelector('svg.note-drawing-svg') as SVGSVGElement | null;
       if (!svg) return;
       const rect = editor.getBoundingClientRect();
-      const x = e.clientX - rect.left + editor.scrollLeft;
-      const y = e.clientY - rect.top + editor.scrollTop;
+      let x = e.clientX - rect.left + editor.scrollLeft;
+      let y = e.clientY - rect.top + editor.scrollTop;
+      if (
+        rulerState.visible &&
+        rulerState.magnetSnap &&
+        (drawingTool === 'pen' ||
+          drawingTool === 'smooth' ||
+          drawingTool === 'highlighter' ||
+          drawingTool === 'line' ||
+          drawingTool === 'arrow')
+      ) {
+        const snapped = snapPointToRuler({ x, y }, rulerState);
+        if (snapped.snapped) {
+          x = snapped.point.x;
+          y = snapped.point.y;
+        }
+      }
       activeDrawPointsRef.current.push({ x, y });
 
       if (tempDrawElementRef.current) {
@@ -4168,11 +4496,12 @@ export default function App() {
         tempDrawElementRef.current = null;
       }
       const wrapper = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      wrapper.innerHTML = buildSvgElementString(
+      wrapper.innerHTML = buildEnhancedSvgElementString(
         drawingTool,
         activeDrawPointsRef.current,
         drawingColor,
-        drawingWidth
+        drawingWidth,
+        { dashed: drawingDashed, filled: drawingFilled, shiftKey: e.shiftKey }
       );
       const nextChild = wrapper.firstElementChild as SVGElement | null;
       if (nextChild) {
@@ -4227,7 +4556,10 @@ export default function App() {
     const svg = notesAreaRef.current.querySelector('svg.note-drawing-svg');
     const items = svg?.querySelectorAll('[data-draw-item="true"], [data-stroke="true"]');
     if (items && items.length > 0) {
-      items[items.length - 1].remove();
+      const removed = items[items.length - 1];
+      drawingRedoStackRef.current.push(removed.outerHTML);
+      setDrawingRedoCount(drawingRedoStackRef.current.length);
+      removed.remove();
       setSelectedDrawingEl(null);
       setSelectionBoxRect(null);
       handleEditorInput();
@@ -4237,10 +4569,36 @@ export default function App() {
     }
   };
 
+  const handleRedoLastDrawing = () => {
+    if (!notesAreaRef.current || drawingRedoStackRef.current.length === 0) return;
+    const html = drawingRedoStackRef.current.pop();
+    setDrawingRedoCount(drawingRedoStackRef.current.length);
+    if (!html) return;
+    const editor = notesAreaRef.current;
+    let svg = editor.querySelector('svg.note-drawing-svg') as SVGSVGElement | null;
+    if (!svg) {
+      svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'note-drawing-svg');
+      svg.setAttribute('data-drawing-layer', 'true');
+      editor.appendChild(svg);
+    }
+    svg.style.height = `${Math.max(editor.scrollHeight, editor.clientHeight)}px`;
+    const wrapper = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    wrapper.innerHTML = html;
+    const restored = wrapper.firstElementChild as SVGElement | null;
+    if (restored) {
+      svg.appendChild(restored);
+      handleEditorInput();
+      showToast('↪️ Tratto ripristinato.');
+    }
+  };
+
   const handleClearAllDrawings = () => {
     if (!notesAreaRef.current) return;
     const svg = notesAreaRef.current.querySelector('svg.note-drawing-svg');
     if (svg) {
+      drawingRedoStackRef.current = [];
+      setDrawingRedoCount(0);
       svg.remove();
       setSelectedDrawingEl(null);
       setSelectionBoxRect(null);
@@ -4792,45 +5150,44 @@ export default function App() {
     return rawName.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
   };
 
-  // Materials: Rename Resource
-  const handleRenameMaterial = async (material: MaterialItem) => {
-    const newName = await openCustomDialog({
-      title: '✏️ Rinomina File / Risorsa',
-      description: 'Inserisci un nome chiaro e leggibile per questo materiale.',
-      fields: [{ placeholder: 'Nome del documento...', value: material.name }],
-      confirmText: 'Salva Nome'
-    });
+  // Materials: Trigger Inline Rename (no popup)
+  const handleRenameMaterial = (material: MaterialItem) => {
+    setEditingMaterialId(String(material.id));
+  };
 
-    if (newName && newName.trim()) {
-      const updatedItem: MaterialItem = { ...material, name: newName.trim() };
+  // Materials: Save Inline Rename
+  const handleSaveMaterialName = async (material: MaterialItem, newName: string) => {
+    const trimmed = newName.trim();
+    if (!trimmed || trimmed === material.name) return;
 
-      if (chatSelectedMaterial && String(chatSelectedMaterial.id) === String(material.id)) {
-        setChatSelectedMaterial(updatedItem);
-      }
+    const updatedItem: MaterialItem = { ...material, name: trimmed };
 
-      if (workspaceMode === 'shared') {
-        if (!activeRoomId) return;
-        setActiveRoomMaterials(prev =>
-          prev.map(m => (String(m.id) === String(material.id) ? updatedItem : m))
-        );
-        await WorkspaceService.saveRoomMaterial(activeRoomId, updatedItem);
-        showToast('Nome del file aggiornato per il gruppo!');
-        return;
-      }
-
-      const currentSubMaterials = materials[activeSubject] || [];
-      const updatedList = currentSubMaterials.map(m =>
-        String(m.id) === String(material.id) ? updatedItem : m
-      );
-      const nextMaterials = { ...materials, [activeSubject]: updatedList };
-      setMaterials(nextMaterials);
-      WorkspaceService.saveLocalMaterials(nextMaterials);
-
-      if (currentUser) {
-        await WorkspaceService.saveMaterialToCloud(currentUser.uid, activeSubject, updatedItem);
-      }
-      showToast('Nome del file aggiornato!');
+    if (chatSelectedMaterial && String(chatSelectedMaterial.id) === String(material.id)) {
+      setChatSelectedMaterial(updatedItem);
     }
+
+    if (workspaceMode === 'shared') {
+      if (!activeRoomId) return;
+      setActiveRoomMaterials(prev =>
+        prev.map(m => (String(m.id) === String(material.id) ? updatedItem : m))
+      );
+      await WorkspaceService.saveRoomMaterial(activeRoomId, updatedItem);
+      showToast('Nome del file aggiornato per il gruppo!');
+      return;
+    }
+
+    const currentSubMaterials = materials[activeSubject] || [];
+    const updatedList = currentSubMaterials.map(m =>
+      String(m.id) === String(material.id) ? updatedItem : m
+    );
+    const nextMaterials = { ...materials, [activeSubject]: updatedList };
+    setMaterials(nextMaterials);
+    WorkspaceService.saveLocalMaterials(nextMaterials);
+
+    if (currentUser) {
+      await WorkspaceService.saveMaterialToCloud(currentUser.uid, activeSubject, updatedItem);
+    }
+    showToast('Nome del file aggiornato!');
   };
 
   // Materials: Open Add Modal
@@ -4843,7 +5200,7 @@ export default function App() {
     setIsAddMaterialModalOpen(true);
   };
 
-  // Materials: File Upload Handler
+  // Materials: File Upload Handler (supports PDF, DOCX, PPTX, images, TXT/MD)
   const handleMaterialFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -4854,29 +5211,175 @@ export default function App() {
     }
 
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       const base64Url = reader.result as string;
-      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+      const studyExt = getStudyFileExt(file.name, file.type);
       const isImg = file.type.startsWith('image/');
+      const fileType: 'pdf' | 'image' | 'doc' | 'docx' | 'pptx' =
+        studyExt === 'pdf'
+          ? 'pdf'
+          : studyExt === 'docx'
+            ? 'docx'
+            : studyExt === 'pptx'
+              ? 'pptx'
+              : isImg
+                ? 'image'
+                : 'doc';
       const cleanName = file.name
         .replace(/\.[^/.]+$/, '')
         .replace(/[_-]+/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
 
+      let extractedText = '';
+      if (studyExt === 'docx' || studyExt === 'pptx') {
+        try {
+          const bytes = base64DataUrlToUint8Array(base64Url);
+          const parsed = await extractDocumentPreview(bytes, studyExt);
+          extractedText = parsed.extractedText || '';
+        } catch (err) {
+          console.warn('Estrazione testo documento fallita:', err);
+        }
+      } else if (file.name.toLowerCase().endsWith('.txt') || file.name.toLowerCase().endsWith('.md')) {
+        try {
+          extractedText = (await file.text()).slice(0, 120000);
+        } catch {
+          // ignore
+        }
+      }
+
       setUploadingFile({
         name: cleanName || file.name,
         originalName: file.name,
         size: file.size,
         base64: base64Url,
-        mimeType: file.type || (isPdf ? 'application/pdf' : 'application/octet-stream'),
-        fileType: isPdf ? 'pdf' : isImg ? 'image' : 'doc'
+        mimeType: file.type || (studyExt === 'pdf' ? 'application/pdf' : 'application/octet-stream'),
+        fileType,
+        extractedText
       });
       if (!customMaterialName) {
         setCustomMaterialName(cleanName || file.name);
       }
     };
     reader.readAsDataURL(file);
+  };
+
+  // Direct zero-popup upload when dropping PDF / DOCX / PPTX / images onto Explorer
+  const handleQuickUploadFiles = async (fileList: FileList | File[]) => {
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
+
+    const added: MaterialItem[] = [];
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      if (file.size > 25 * 1024 * 1024) {
+        showToast(`"${file.name}" supera i 25MB ed è stato saltato.`, 'error');
+        continue;
+      }
+
+      const base64Url = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Errore lettura file'));
+        reader.readAsDataURL(file);
+      }).catch(() => '');
+      if (!base64Url) continue;
+
+      const studyExt = getStudyFileExt(file.name, file.type);
+      const isImg = file.type.startsWith('image/');
+      const fileType: MaterialItem['fileType'] =
+        studyExt === 'pdf'
+          ? 'pdf'
+          : studyExt === 'docx'
+            ? 'docx'
+            : studyExt === 'pptx'
+              ? 'pptx'
+              : isImg
+                ? 'image'
+                : 'doc';
+
+      let extractedText = '';
+      if (studyExt === 'docx' || studyExt === 'pptx') {
+        try {
+          const parsed = await extractDocumentPreview(base64DataUrlToUint8Array(base64Url), studyExt);
+          extractedText = parsed.extractedText || '';
+        } catch (err) {
+          console.warn('Estrazione testo documento fallita:', err);
+        }
+      } else if (file.name.toLowerCase().endsWith('.txt') || file.name.toLowerCase().endsWith('.md')) {
+        try {
+          extractedText = (await file.text()).slice(0, 120000);
+        } catch {
+          // ignore
+        }
+      }
+
+      const cleanName =
+        file.name
+          .replace(/\.[^/.]+$/, '')
+          .replace(/[_-]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim() || file.name;
+
+      const matId = `mat_${Date.now()}_${i}`;
+      const newMaterial: MaterialItem = {
+        id: matId,
+        name: cleanName,
+        fileName: file.name,
+        url: 'local_storage',
+        category: workspaceMode === 'shared' ? 'Condivisi' : studyExt === 'pptx' ? 'Slide' : 'Lezioni',
+        createdAt: new Date().toISOString(),
+        fileType,
+        fileSize: file.size,
+        mimeType: file.type || (studyExt === 'pdf' ? 'application/pdf' : 'application/octet-stream'),
+        fileData: base64Url.length < 500000 ? base64Url : '',
+        extractedText: extractedText ? extractedText.slice(0, 180000) : undefined,
+        hasLocalFile: true
+      };
+
+      await saveFileToIndexedDB(matId, base64Url);
+      added.push(newMaterial);
+
+      if (workspaceMode === 'shared' && activeRoomId) {
+        setActiveRoomMaterials(prev => [...prev, newMaterial]);
+        await WorkspaceService.saveRoomMaterial(activeRoomId, newMaterial);
+      } else if (currentUser) {
+        await WorkspaceService.saveMaterialToCloud(currentUser.uid, activeSubject, newMaterial);
+      }
+    }
+
+    if (added.length > 0) {
+      if (workspaceMode !== 'shared') {
+        setMaterials(prev => {
+          const curr = prev[activeSubject] || [];
+          const updated = { ...prev, [activeSubject]: [...curr, ...added] };
+          WorkspaceService.saveLocalMaterials(updated);
+          return updated;
+        });
+      }
+      setActiveTab('materials');
+      showToast(
+        added.length === 1
+          ? `📂 "${added[0].name}" caricato subito nei Materiali!`
+          : `📂 ${added.length} file caricati nei Materiali!`
+      );
+    }
+  };
+
+  const handleAskAiAboutDocumentSnippet = (title: string, text: string) => {
+    const clean = (text || '').trim().slice(0, 14000);
+    setAttachedFile({
+      name: `📄 ${title}`,
+      mimeType: 'text/plain',
+      data: '',
+      textData: clean
+    });
+    setIsPreviewModalOpen(false);
+    setIsChatCollapsed(false);
+    if (uiStyle === 'ide' && !ideWindows.chat) {
+      handleToggleIdeWindow('chat');
+    }
+    showToast(`✦ "${title}" allegato alla Chat AI!`);
   };
 
   // Materials: Save Resource (File or Link) - Works for Personal & Shared Room
@@ -4892,6 +5395,7 @@ export default function App() {
       const newMaterial: MaterialItem = {
         id: matId,
         name,
+        fileName: uploadingFile.originalName,
         url: 'local_storage',
         category: (customMaterialCategory || (workspaceMode === 'shared' ? 'Condivisi' : 'Lezioni')).trim(),
         createdAt: new Date().toISOString(),
@@ -4899,6 +5403,7 @@ export default function App() {
         fileSize: uploadingFile.size,
         mimeType: uploadingFile.mimeType,
         fileData: uploadingFile.base64.length < 500000 ? uploadingFile.base64 : '',
+        extractedText: uploadingFile.extractedText ? uploadingFile.extractedText.slice(0, 180000) : undefined,
         hasLocalFile: true
       };
 
@@ -5240,6 +5745,12 @@ export default function App() {
     const u = url.toLowerCase();
     const ft = (fileType || '').toLowerCase();
 
+    if (ft === 'pptx' || n.endsWith('.pptx')) {
+      return { icon: '📊', color: 'rgba(249, 115, 22, 0.2)', border: 'rgba(249, 115, 22, 0.45)', type: 'Slide PPTX' };
+    }
+    if (ft === 'docx' || n.endsWith('.docx')) {
+      return { icon: '📘', color: 'rgba(59, 130, 246, 0.2)', border: 'rgba(59, 130, 246, 0.45)', type: 'Word DOCX' };
+    }
     if (ft === 'pdf' || n.includes('.pdf') || u.includes('.pdf') || u.includes('export=download') || n.includes('dispensa') || n.includes('slide')) {
       return { icon: '📄', color: 'rgba(239, 68, 68, 0.2)', border: 'rgba(239, 68, 68, 0.4)', type: 'Documento PDF' };
     }
@@ -5397,14 +5908,20 @@ export default function App() {
     const userParts: any[] = [];
     if (userText) userParts.push({ text: userText });
 
-    // 1. Transient manual attached image/file (clear immediately once consumed so next message doesn't resend it)
+    // 1. Transient manual attached image/file/note (clear immediately once consumed so next message doesn't resend it)
     if (attachedFile) {
-      userParts.push({
-        inlineData: {
-          mimeType: attachedFile.mimeType,
-          data: attachedFile.data
-        }
-      });
+      if (attachedFile.textData) {
+        userParts.push({
+          text: `[CONTESTO ALLEGATO: "${attachedFile.name}"]\n${attachedFile.textData.slice(0, 18000)}`
+        });
+      } else if (attachedFile.data) {
+        userParts.push({
+          inlineData: {
+            mimeType: attachedFile.mimeType,
+            data: attachedFile.data
+          }
+        });
+      }
       setAttachedFile(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
@@ -5474,6 +5991,9 @@ export default function App() {
       }
       if (chatSelectedMaterial) {
         systemContext += `\n\n[FONTE CONDIVISA COLLEGATA]: "${chatSelectedMaterial.name}". Rispondi facendo riferimento a questa fonte.`;
+        if (chatSelectedMaterial.extractedText) {
+          systemContext += `\n\n[CONTENUTO ESTRATTO DA "${chatSelectedMaterial.name}"]:\n${chatSelectedMaterial.extractedText.slice(0, 16000)}`;
+        }
       }
 
       // Context history for AI: recent messages from room
@@ -5542,13 +6062,31 @@ export default function App() {
     if (!customPrompt) setChatInput('');
     setIsAILoading(true);
 
+    const activeSubjectMeta = subjects.find(s => s.id === activeSubject);
+    const aiStyleDirective =
+      aiResponseStyle === 'concise'
+        ? 'STILE: Sii conciso, diretto e schematico (usa elenchi brevi).'
+        : aiResponseStyle === 'in-depth'
+        ? 'STILE: Offri spiegazioni approfondite, accademiche, con esempi pratici e collegamenti.'
+        : 'STILE: Chiaro, bilanciato e orientato allo studio pratico ITS.';
+    const aiLangDirective =
+      aiResponseLanguage === 'en'
+        ? 'LINGUA: Rispondi sempre in inglese chiaro.'
+        : 'LINGUA: Rispondi sempre in italiano chiaro.';
+    const customSubjectDirective = activeSubjectMeta?.systemPrompt
+      ? `\nISTRUZIONI PERSONALIZZATE PER "${activeSubject}": ${activeSubjectMeta.systemPrompt}`
+      : '';
+
     const noteText = notesAreaRef.current?.innerText.trim() || '';
     let systemContext = noteText
-      ? `Sei un assistente ITS per "${activeSubject}".\n${allSubjectsLine}\n\n${calendarContextBlock}\n\nAppunti della lezione:\n\n${noteText}`
-      : `Sei un assistente ITS per "${activeSubject}".\n${allSubjectsLine}\n\n${calendarContextBlock}`;
+      ? `Sei un assistente ITS per "${activeSubject}".\n${aiStyleDirective} ${aiLangDirective}${customSubjectDirective}\n${allSubjectsLine}\n\n${calendarContextBlock}\n\nAppunti della lezione:\n\n${noteText}`
+      : `Sei un assistente ITS per "${activeSubject}".\n${aiStyleDirective} ${aiLangDirective}${customSubjectDirective}\n${allSubjectsLine}\n\n${calendarContextBlock}`;
 
     if (chatSelectedMaterial) {
       systemContext += `\n\n[FONTE COLLEGATA DALL'UTENTE]: "${chatSelectedMaterial.name}" (${chatSelectedMaterial.category}). Rispondi in modo esaustivo facendo riferimento e spiegando accuratamente i contenuti di questo materiale.`;
+      if (chatSelectedMaterial.extractedText) {
+        systemContext += `\n\n[CONTENUTO ESTRATTO DA "${chatSelectedMaterial.name}"]:\n${chatSelectedMaterial.extractedText.slice(0, 16000)}`;
+      }
     }
 
     try {
@@ -6670,6 +7208,10 @@ REGOLE TASSATIVE:
             isAdmin={isAdmin}
             pendingRequestsCount={accessRequests.filter(r => r.status === 'pending').length}
             isInstalled={isInstalled}
+            editingSubjectId={editingSubjectId}
+            setEditingSubjectId={setEditingSubjectId}
+            onSaveSubjectName={handleSaveSubjectName}
+            onCustomizeSubject={sub => setCustomizingSubject(sub)}
             onSelectSubject={handleSelectSubject}
             onAddNewSubject={handleAddNewSubject}
             onDeleteSubject={handleDeleteSubject}
@@ -7009,6 +7551,15 @@ REGOLE TASSATIVE:
                 maximizedIdePane !== 'explorer'
               }
               hideWindowHeader={!!ideGrid?.placements.explorer.hideWindowHeader}
+              editingPageId={editingPageOrigin === 'explorer' ? editingPageId : null}
+              setEditingPageId={id => {
+                if (id) setEditingPageOrigin('explorer');
+                setEditingPageId(id);
+              }}
+              onSavePageName={handleSavePageName}
+              editingFolderName={editingFolderName}
+              setEditingFolderName={setEditingFolderName}
+              onSaveFolderName={handleSaveFolderName}
               onHeaderDragStart={e => startIdePaneDrag(e, 'explorer')}
               onHeaderDragEnd={endIdePaneDrag}
               onToggleCollapse={handleToggleCollapseExplorer}
@@ -7022,9 +7573,12 @@ REGOLE TASSATIVE:
               }}
               onAddNewPage={folderName => {
                 if (workspaceMode === 'shared') {
+                  setEditingPageOrigin(
+                    uiStyle === 'ide' && ideWindows.explorer && !ideCollapsedExplorer ? 'explorer' : 'tab'
+                  );
                   handleAddNewRoomPage();
                 } else {
-                  handleAddNewPage(folderName);
+                  handleAddNewPage(folderName, 'explorer');
                 }
               }}
               onCreateFolder={handleCreateIdeFolder}
@@ -7033,9 +7587,10 @@ REGOLE TASSATIVE:
               onDeleteFolder={handleDeleteIdeFolder}
               onRenamePage={pageId => {
                 if (workspaceMode === 'shared') {
+                  setEditingPageOrigin('explorer');
                   handleRenameRoomPage(pageId);
                 } else {
-                  handleRenamePage(pageId);
+                  handleRenamePage(pageId, 'explorer');
                 }
               }}
               onDeletePage={pageId => {
@@ -7047,6 +7602,7 @@ REGOLE TASSATIVE:
                 }
               }}
               onOpenAddMaterial={handleOpenAddMaterialModal}
+              onUploadFiles={handleQuickUploadFiles}
               onSelectCenterTab={tab => setActiveTab(tab)}
               onOpenStudyReview={() => setIsStudyReviewOpen(true)}
               onOpenMindMap={() => setIsMindMapOpen(true)}
@@ -7546,17 +8102,74 @@ REGOLE TASSATIVE:
                     <line x1="16" y1="17" x2="8" y2="17" />
                     <polyline points="10 9 9 9 8 9" />
                   </svg>
-                  <select
-                    id="subject-select"
-                    value={activeSubject}
-                    onChange={e => handleSelectSubject(e.target.value)}
+                  {uiStyle !== 'ide' && editingSubjectId === activeSubject ? (
+                    <input
+                      type="text"
+                      className="subject-inline-input classic-subject-input"
+                      defaultValue={activeSubject}
+                      autoFocus
+                      aria-label="Rinomina materia"
+                      onFocus={e => {
+                        cancelInlineRenameRef.current = false;
+                        e.target.select();
+                      }}
+                      onBlur={e => {
+                        if (!cancelInlineRenameRef.current) {
+                          const val = e.target.value.trim();
+                          if (val && val !== activeSubject) {
+                            handleSaveSubjectName(activeSubject, val);
+                          }
+                        }
+                        cancelInlineRenameRef.current = false;
+                        setEditingSubjectId(null);
+                      }}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          e.currentTarget.blur();
+                        } else if (e.key === 'Escape') {
+                          e.preventDefault();
+                          cancelInlineRenameRef.current = true;
+                          setEditingSubjectId(null);
+                        }
+                      }}
+                    />
+                  ) : (
+                    <select
+                      id="subject-select"
+                      value={activeSubject}
+                      onChange={e => handleSelectSubject(e.target.value)}
+                      onDoubleClick={() => setEditingSubjectId(activeSubject)}
+                      title="Doppio click per rinominare la materia"
+                    >
+                      {subjects.map(sub => (
+                        <option key={sub.id} value={sub.id}>
+                          {sub.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+
+                  <button
+                    type="button"
+                    className="header-btn"
+                    onClick={() => setEditingSubjectId(activeSubject)}
+                    title="Rinomina materia corrente inline"
                   >
-                    {subjects.map(sub => (
-                      <option key={sub.id} value={sub.id}>
-                        {sub.name}
-                      </option>
-                    ))}
-                  </select>
+                    ✎
+                  </button>
+
+                  <button
+                    type="button"
+                    className="header-btn"
+                    onClick={() => {
+                      const subObj = subjects.find(s => s.id === activeSubject);
+                      if (subObj) setCustomizingSubject(subObj);
+                    }}
+                    title="Personalizza colore e Tutor AI per questa materia"
+                  >
+                    🎨
+                  </button>
 
                   <button
                     type="button"
@@ -7861,14 +8474,54 @@ REGOLE TASSATIVE:
                             setDraggingTabId(null);
                           }}
                           onClick={() => handleSelectSharedRoomPageTab(page.id)}
+                          onDoubleClick={e => {
+                            e.stopPropagation();
+                            setEditingPageOrigin('tab');
+                            setEditingPageId(page.id);
+                          }}
                           onContextMenu={e => {
                             e.preventDefault();
+                            setEditingPageOrigin('tab');
                             handleRenameRoomPage(page.id);
                           }}
-                          title="Trascina per riordinare • Clicca per aprire • Clic destro per rinominare (condiviso)"
+                          title="Trascina per riordinare • Doppio click per rinominare (condiviso)"
                         >
                           <span className="tab-drag-grip" aria-hidden="true">⋮⋮</span>
-                          <span>{page.name}</span>
+                          {editingPageOrigin === 'tab' && editingPageId === page.id ? (
+                            <input
+                              type="text"
+                              className="tab-inline-input"
+                              defaultValue={page.name}
+                              autoFocus
+                              onClick={e => e.stopPropagation()}
+                              onFocus={e => {
+                                cancelInlineRenameRef.current = false;
+                                e.target.select();
+                              }}
+                              onBlur={e => {
+                                if (!cancelInlineRenameRef.current) {
+                                  const val = e.target.value.trim();
+                                  if (val && val !== page.name) {
+                                    handleSavePageName(page.id, val);
+                                  }
+                                }
+                                cancelInlineRenameRef.current = false;
+                                setEditingPageId(null);
+                              }}
+                              onKeyDown={e => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  e.currentTarget.blur();
+                                } else if (e.key === 'Escape') {
+                                  e.preventDefault();
+                                  cancelInlineRenameRef.current = true;
+                                  setEditingPageId(null);
+                                }
+                              }}
+                            />
+                          ) : (
+                            <span>{page.name}</span>
+                          )}
                           <span
                             className="close-tab"
                             onClick={e => handleDeleteRoomPage(page.id, e)}
@@ -7885,13 +8538,14 @@ REGOLE TASSATIVE:
                           ref={el => {
                             tabElRefs.current[page.id] = el;
                           }}
-                          draggable
+                          draggable={editingPageId !== page.id}
                           data-tab-index={idx}
                           data-tab-id={page.id}
                           className={`vscode-tab ${page.id === activePageId ? 'active' : ''} ${
                             draggingTabId === page.id ? 'is-dragging' : ''
                           }`}
                           onDragStart={e => {
+                            if (editingPageId === page.id) return;
                             draggingTabIdRef.current = page.id;
                             didReorderDuringDragRef.current = false;
                             setDraggingTabId(page.id);
@@ -7935,14 +8589,53 @@ REGOLE TASSATIVE:
                             setDraggingTabId(null);
                           }}
                           onClick={() => handleSelectPersonalPageTab(page.id)}
+                          onDoubleClick={e => {
+                            e.stopPropagation();
+                            setEditingPageOrigin('tab');
+                            setEditingPageId(page.id);
+                          }}
                           onContextMenu={e => {
                             e.preventDefault();
-                            handleRenamePage(page.id);
+                            handleRenamePage(page.id, 'tab');
                           }}
-                          title="Trascina per riordinare • Clicca per aprire • Clic destro per rinominare"
+                          title="Trascina per riordinare • Doppio click per rinominare"
                         >
                           <span className="tab-drag-grip" aria-hidden="true">⋮⋮</span>
-                          <span>{page.name}</span>
+                          {editingPageOrigin === 'tab' && editingPageId === page.id ? (
+                            <input
+                              type="text"
+                              className="tab-inline-input"
+                              defaultValue={page.name}
+                              autoFocus
+                              onClick={e => e.stopPropagation()}
+                              onFocus={e => {
+                                cancelInlineRenameRef.current = false;
+                                e.target.select();
+                              }}
+                              onBlur={e => {
+                                if (!cancelInlineRenameRef.current) {
+                                  const val = e.target.value.trim();
+                                  if (val && val !== page.name) {
+                                    handleSavePageName(page.id, val);
+                                  }
+                                }
+                                cancelInlineRenameRef.current = false;
+                                setEditingPageId(null);
+                              }}
+                              onKeyDown={e => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  e.currentTarget.blur();
+                                } else if (e.key === 'Escape') {
+                                  e.preventDefault();
+                                  cancelInlineRenameRef.current = true;
+                                  setEditingPageId(null);
+                                }
+                              }}
+                            />
+                          ) : (
+                            <span>{page.name}</span>
+                          )}
                           <span
                             className="close-tab"
                             onClick={e => handleDeletePage(page.id, e)}
@@ -7956,7 +8649,14 @@ REGOLE TASSATIVE:
                   </div>
                   <button
                     className="add-tab-btn"
-                    onClick={workspaceMode === 'shared' ? handleAddNewRoomPage : handleAddNewPage}
+                    onClick={() => {
+                      setEditingPageOrigin('tab');
+                      if (workspaceMode === 'shared') {
+                        handleAddNewRoomPage();
+                      } else {
+                        handleAddNewPage(undefined, 'tab');
+                      }
+                    }}
                     title={workspaceMode === 'shared' ? "Nuova Scheda di Gruppo" : "Nuova Pagina"}
                   >
                     +
@@ -7982,9 +8682,65 @@ REGOLE TASSATIVE:
                       type="button"
                       className={`drawing-tool-pill ${drawingTool === 'pen' ? 'active' : ''}`}
                       onClick={() => setDrawingTool('pen')}
-                      title="Disegna a mano libera (Penna)"
+                      title="Penna a mano libera"
                     >
                       ✏️ Penna
+                    </button>
+                    <button
+                      type="button"
+                      className={`drawing-tool-pill ${drawingTool === 'smooth' ? 'active' : ''}`}
+                      onClick={() => setDrawingTool('smooth')}
+                      title="Penna stabilizzata (tratto fluido Bézier)"
+                    >
+                      〰️ Fluido
+                    </button>
+                    <button
+                      type="button"
+                      className={`drawing-tool-pill ${drawingTool === 'highlighter' ? 'active' : ''}`}
+                      onClick={() => setDrawingTool('highlighter')}
+                      title="Evidenziatore semi-trasparente"
+                    >
+                      🖍️ Evid.
+                    </button>
+                    <button
+                      type="button"
+                      className={`drawing-tool-pill ${drawingTool === 'line' ? 'active' : ''}`}
+                      onClick={() => setDrawingTool('line')}
+                      title="Linea retta (Shift per scatti da 15°)"
+                    >
+                      ╱ Linea
+                    </button>
+                    <button
+                      type="button"
+                      className={`drawing-tool-pill ${drawingTool === 'arrow' ? 'active' : ''}`}
+                      onClick={() => setDrawingTool('arrow')}
+                      title="Freccia direzionale (Shift per scatti da 15°)"
+                    >
+                      ↗ Freccia
+                    </button>
+                    <button
+                      type="button"
+                      className={`drawing-tool-pill ${drawingTool === 'rect' ? 'active' : ''}`}
+                      onClick={() => setDrawingTool('rect')}
+                      title="Rettangolo (Shift per quadrato)"
+                    >
+                      ▢ Rettang.
+                    </button>
+                    <button
+                      type="button"
+                      className={`drawing-tool-pill ${drawingTool === 'circle' ? 'active' : ''}`}
+                      onClick={() => setDrawingTool('circle')}
+                      title="Ellisse / Cerchio (Shift per cerchio perfetto)"
+                    >
+                      ◯ Cerchio
+                    </button>
+                    <button
+                      type="button"
+                      className={`drawing-tool-pill ${drawingTool === 'triangle' ? 'active' : ''}`}
+                      onClick={() => setDrawingTool('triangle')}
+                      title="Triangolo"
+                    >
+                      △ Triang.
                     </button>
                     <button
                       type="button"
@@ -7994,6 +8750,70 @@ REGOLE TASSATIVE:
                     >
                       🧹 Gomma
                     </button>
+
+                    <span className="divider"></span>
+
+                    {/* Stroke width presets */}
+                    <div className="drawing-width-group" title="Spessore tratto">
+                      {[2, 4, 7].map(w => (
+                        <button
+                          key={w}
+                          type="button"
+                          className={`drawing-width-btn ${drawingWidth === w ? 'active' : ''}`}
+                          onClick={() => setDrawingWidth(w)}
+                          aria-label={`Spessore ${w}px`}
+                          title={`Spessore ${w}px`}
+                        >
+                          <span style={{ width: `${w + 3}px`, height: `${w + 3}px` }} />
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      className={`drawing-tool-pill ${drawingDashed ? 'active' : ''}`}
+                      onClick={() => setDrawingDashed(prev => !prev)}
+                      title="Tratto tratteggiato"
+                    >
+                      ┄ Tratteggio
+                    </button>
+                    <button
+                      type="button"
+                      className={`drawing-tool-pill ${drawingFilled ? 'active' : ''}`}
+                      onClick={() => setDrawingFilled(prev => !prev)}
+                      title="Riempi forme chiuse (rettangolo, cerchio, triangolo)"
+                    >
+                      ▣ Riempi
+                    </button>
+                    <button
+                      type="button"
+                      className={`drawing-tool-pill ${drawingStylusOnly ? 'active' : ''}`}
+                      onClick={() => setDrawingStylusOnly(prev => !prev)}
+                      title="Ignora il tocco delle dita (Palm Rejection per tablet/stilo)"
+                    >
+                      ✒️ Solo Stilo
+                    </button>
+                    <button
+                      type="button"
+                      className={`drawing-tool-pill ${rulerState.visible ? 'active' : ''}`}
+                      onClick={() => setRulerState(prev => ({ ...prev, visible: !prev.visible }))}
+                      title="Mostra o nascondi il righello magnetico ruotabile"
+                    >
+                      📏 Righello
+                    </button>
+
+                    <select
+                      className="drawing-paper-select"
+                      value={paperBackground}
+                      onChange={e => handleSelectPaperBackground(e.target.value as PaperBackgroundType)}
+                      title="Sfondo foglio appunti"
+                      aria-label="Sfondo foglio appunti"
+                    >
+                      <option value="blank">📄 Foglio Bianco</option>
+                      <option value="grid">⊞ Quadretti</option>
+                      <option value="lined">≡ Righe</option>
+                      <option value="dotted">⋯ Puntini</option>
+                    </select>
 
                     <span className="divider"></span>
 
@@ -8056,6 +8876,15 @@ REGOLE TASSATIVE:
                     </button>
                     <button
                       type="button"
+                      className="drawing-tool-pill"
+                      onClick={handleRedoLastDrawing}
+                      disabled={drawingRedoCount === 0}
+                      title="Ripristina ultimo tratto annullato"
+                    >
+                      ↪️ Ripristina
+                    </button>
+                    <button
+                      type="button"
                       className="drawing-tool-pill danger"
                       onClick={handleClearAllDrawings}
                       title="Pulisci tutti i disegni nella pagina"
@@ -8067,7 +8896,10 @@ REGOLE TASSATIVE:
                       type="button"
                       className="drawing-tool-pill active"
                       style={{ marginLeft: 'auto' }}
-                      onClick={() => setIsDrawingMode(false)}
+                      onClick={() => {
+                        setIsDrawingMode(false);
+                        setRulerState(prev => ({ ...prev, visible: false }));
+                      }}
                       title="Torna alla scrittura testo (Esc)"
                     >
                       ✓ Chiudi Penna
@@ -8367,7 +9199,7 @@ REGOLE TASSATIVE:
                     ✏️ {isDrawingMode ? 'Penna Attiva' : 'Penna'}
                   </button>
 
-                  {/* Restored Citazione & Syntax-Highlighted Code Block */}
+                  {/* Restored Citazione, Nota in Evidenza (Callout) & Syntax-Highlighted Code Block */}
                   <button
                     type="button"
                     onMouseDown={e => e.preventDefault()}
@@ -8375,6 +9207,14 @@ REGOLE TASSATIVE:
                     title={`Inserisci Citazione / Definizione (${customShortcuts.insert_quote || 'Alt+Q'})`}
                   >
                     💬 Citazione
+                  </button>
+                  <button
+                    type="button"
+                    onMouseDown={e => e.preventDefault()}
+                    onClick={handleInsertCallout}
+                    title="Inserisci riquadro Nota in Evidenza negli appunti"
+                  >
+                    📌 Callout
                   </button>
                   <button
                     type="button"
@@ -8423,7 +9263,7 @@ REGOLE TASSATIVE:
                   </button>
 
                   <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
-                    <span className="notes-stats-pill" title="Conteggio parole nella pagina corrente">
+                    <span className="notes-stats-pill tabular-nums" title="Conteggio parole nella pagina corrente">
                       {activeNoteWordCount} {activeNoteWordCount === 1 ? 'parola' : 'parole'}
                     </span>
                     <button
@@ -8443,14 +9283,103 @@ REGOLE TASSATIVE:
                     >
                       {isSavingToDrive ? '⏳...' : '☁️ Drive'}
                     </button>
-                    <button
-                      type="button"
-                      className="editor-action-btn file-dl"
-                      onClick={handleDownloadNoteFile}
-                      title="Scarica questo appunto sul tuo computer (.html)"
-                    >
-                      💾 Scarica
-                    </button>
+                    <div ref={exportMenuRef} className="editor-export-wrap">
+                      <button
+                        type="button"
+                        className="editor-action-btn file-dl"
+                        onClick={() => {
+                          if (!isExportMenuOpen && exportMenuRef.current) {
+                            const rect = exportMenuRef.current.getBoundingClientRect();
+                            setExportMenuPos({
+                              top: Math.round(rect.bottom + 6),
+                              right: Math.max(8, Math.round(window.innerWidth - rect.right)),
+                            });
+                          }
+                          setIsExportMenuOpen(prev => !prev);
+                        }}
+                        aria-expanded={isExportMenuOpen}
+                        title="Esporta rapidamente la scheda attiva in Markdown, HTML o PDF"
+                      >
+                        💾 Esporta ▾
+                      </button>
+                      {isExportMenuOpen && exportMenuPos && createPortal(
+                        <div
+                          ref={exportMenuPopoverRef}
+                          className="editor-export-menu"
+                          role="menu"
+                          style={{ top: `${exportMenuPos.top}px`, right: `${exportMenuPos.right}px` }}
+                        >
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              const currPage =
+                                workspaceMode === 'shared'
+                                  ? activeRoomPages.find(p => p.id === activeRoomPageId)
+                                  : currentSubPages.find(p => p.id === activePageId);
+                              exportActiveNoteToMarkdown(
+                                currPage?.name || 'Appunti',
+                                activeSubject,
+                                notesAreaRef.current?.innerHTML || currPage?.content || ''
+                              );
+                              setIsExportMenuOpen(false);
+                              showToast('📄 Appunto esportato in Markdown (.md)!');
+                            }}
+                          >
+                            📝 Esporta Markdown (.md)
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              const currPage =
+                                workspaceMode === 'shared'
+                                  ? activeRoomPages.find(p => p.id === activeRoomPageId)
+                                  : currentSubPages.find(p => p.id === activePageId);
+                              exportActiveNoteToHtml(
+                                currPage?.name || 'Appunti',
+                                activeSubject,
+                                notesAreaRef.current?.innerHTML || currPage?.content || ''
+                              );
+                              setIsExportMenuOpen(false);
+                              showToast('🌐 Appunto esportato in HTML (.html)!');
+                            }}
+                          >
+                            🌐 Esporta HTML (.html)
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              const currPage =
+                                workspaceMode === 'shared'
+                                  ? activeRoomPages.find(p => p.id === activeRoomPageId)
+                                  : currentSubPages.find(p => p.id === activePageId);
+                              printActiveNoteToPdf(
+                                currPage?.name || 'Appunti',
+                                activeSubject,
+                                notesAreaRef.current?.innerHTML || currPage?.content || ''
+                              );
+                              setIsExportMenuOpen(false);
+                            }}
+                          >
+                            🖨️ Stampa / Salva PDF
+                          </button>
+                          <div className="editor-export-divider" />
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setIsExportMenuOpen(false);
+                              setIsExportDispensaOpen(true);
+                            }}
+                          >
+                            📚 Dispensa Completa...
+                          </button>
+                        </div>,
+                        document.body
+                      )}
+                    </div>
                     <button
                       type="button"
                       className="editor-action-btn toolbar-inline-collapse-btn"
@@ -8782,10 +9711,10 @@ REGOLE TASSATIVE:
                       id="notes-area"
                       ref={notesAreaRef}
                       data-slide-dir={noteSlideClass || undefined}
-                      className={`font-${fontFamily} ${noteSlideClass} ${isDrawingMode ? 'drawing-mode-active' : ''} ${
+                      className={`font-${fontFamily} ${noteSlideClass} paper-bg-${paperBackground} ${isDrawingMode ? 'drawing-mode-active' : ''} ${
                         isDrawingMode && drawingTool === 'eraser' ? 'eraser-active' : ''
                       }`}
-                      style={{ fontSize: `${fontSize}px` }}
+                      style={{ fontSize: `${fontSize}px`, lineHeight: editorLineHeight }}
                       contentEditable={!isDrawingMode}
                       suppressContentEditableWarning
                       data-placeholder="Inizia a scrivere i tuoi appunti... Incolla screenshot (Ctrl+V), inserisci tabelle, disegna con la penna o usa le scorciatoie."
@@ -8793,9 +9722,21 @@ REGOLE TASSATIVE:
                       onChange={handleNotesAreaChange}
                       onKeyDown={handleNotesAreaKeyDown}
                       onPaste={handleNotesPaste}
-                      onScroll={handleNotesScroll}
+                      onScroll={() => {
+                        setSelectionBar(prev => (prev.visible ? { ...prev, visible: false } : prev));
+                        handleNotesScroll();
+                      }}
                       onClick={handleNotesAreaClick}
-                      onMouseDown={handleNotesMouseDown}
+                      onPointerDown={e => {
+                        if (isDrawingMode && drawingStylusOnly && e.pointerType === 'touch') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                        }
+                      }}
+                      onMouseDown={e => {
+                        setSelectionBar(prev => (prev.visible ? { ...prev, visible: false } : prev));
+                        handleNotesMouseDown(e);
+                      }}
                       onMouseMove={handleNotesMouseMove}
                       onMouseUp={e => {
                         handleNotesMouseUp();
@@ -8804,6 +9745,63 @@ REGOLE TASSATIVE:
                       onKeyUp={handleRecordEditorSelection}
                       onContextMenu={handleNotesContextMenu}
                     />
+
+                    {/* Interactive Rotatable Magnetic Ruler Overlay (Drawing Mode) */}
+                    {isDrawingMode && rulerState.visible && (
+                      <InteractiveRulerOverlay
+                        ruler={rulerState}
+                        onChange={setRulerState}
+                        onClose={() => setRulerState(prev => ({ ...prev, visible: false }))}
+                      />
+                    )}
+
+                    {/* Quick Floating Selection Action Bar ("Chiedi all'AI" / Evidenzia) */}
+                    {selectionBar.visible && !isDrawingMode && (
+                      <div
+                        className="selection-ai-bar"
+                        style={{ left: `${selectionBar.x}px`, top: `${selectionBar.y}px` }}
+                        onMouseDown={e => e.preventDefault()}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const txt = selectionBar.text;
+                            setSelectionBar(prev => ({ ...prev, visible: false }));
+                            if (uiStyle === 'ide' && !ideWindows.chat) {
+                              handleToggleIdeWindow('chat');
+                            }
+                            handleSendAIChat(`Spiegami in modo chiaro e con esempi questo estratto dei miei appunti:\n"${txt}"`);
+                          }}
+                          title="Chiedi a Gemini di spiegare il testo selezionato"
+                        >
+                          ✦ Spiega
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const txt = selectionBar.text;
+                            setSelectionBar(prev => ({ ...prev, visible: false }));
+                            if (uiStyle === 'ide' && !ideWindows.chat) {
+                              handleToggleIdeWindow('chat');
+                            }
+                            handleSendAIChat(`Riassumi per punti chiave questo passaggio:\n"${txt}"`);
+                          }}
+                          title="Riassumi in chat AI il testo selezionato"
+                        >
+                          📝 Riassumi
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleFormatText('hiliteColor', hexToHighlightRgba(savedHighlightColors[0] || '#fde047', 0.42));
+                            setSelectionBar(prev => ({ ...prev, visible: false }));
+                          }}
+                          title="Evidenzia il testo selezionato"
+                        >
+                          🖍️ Evidenzia
+                        </button>
+                      </div>
+                    )}
 
                     {/* 8-Handle Interactive Border/Corner Resize Frame for Selected Photo or Post-Esc Drawing */}
                     {!isDrawingMode && (selectedImageEl || selectedDrawingEl) && selectionBoxRect && (
@@ -8873,6 +9871,7 @@ REGOLE TASSATIVE:
                       pagesBySubject={pages}
                       materialsBySubject={materials}
                       onClose={() => setIsSplitScreenOpen(false)}
+                      onAskAiAboutContent={handleAskAiAboutDocumentSnippet}
                       onOpenInMainEditor={(subId, pId) => {
                         setWorkspaceMode('personal');
                         setActiveTab('notes');
@@ -8985,7 +9984,20 @@ REGOLE TASSATIVE:
                           const displayName = formatMaterialDisplayName(f.name);
                           const kindKey = (meta.type || 'file').toLowerCase();
                           return (
-                            <div key={f.id} className="material-card">
+                            <div
+                              key={f.id}
+                              className="material-card"
+                              draggable
+                              onDragStart={e => {
+                                e.dataTransfer.setData(
+                                  'application/x-ws-chat-attach',
+                                  JSON.stringify({ kind: 'material', id: String(f.id), name: f.name })
+                                );
+                                e.dataTransfer.setData('text/plain', f.name);
+                                e.dataTransfer.effectAllowed = 'copy';
+                              }}
+                              title="Trascina nella Chat AI per allegare come fonte"
+                            >
                               <div className="material-card-top">
                                 <div className="material-info">
                                   <div
@@ -9028,9 +10040,50 @@ REGOLE TASSATIVE:
                                     )}
                                   </div>
                                   <div className="material-text">
-                                    <div className="material-name" title={f.name}>
-                                      {displayName}
-                                    </div>
+                                    {editingMaterialId === String(f.id) ? (
+                                      <input
+                                        type="text"
+                                        className="material-inline-input"
+                                        defaultValue={f.name}
+                                        autoFocus
+                                        onClick={e => e.stopPropagation()}
+                                        onFocus={e => {
+                                          cancelInlineRenameRef.current = false;
+                                          e.target.select();
+                                        }}
+                                        onBlur={e => {
+                                          if (!cancelInlineRenameRef.current) {
+                                            const val = e.target.value.trim();
+                                            if (val && val !== f.name) {
+                                              handleSaveMaterialName(f, val);
+                                            }
+                                          }
+                                          cancelInlineRenameRef.current = false;
+                                          setEditingMaterialId(null);
+                                        }}
+                                        onKeyDown={e => {
+                                          if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                            e.currentTarget.blur();
+                                          } else if (e.key === 'Escape') {
+                                            e.preventDefault();
+                                            cancelInlineRenameRef.current = true;
+                                            setEditingMaterialId(null);
+                                          }
+                                        }}
+                                      />
+                                    ) : (
+                                      <div
+                                        className="material-name"
+                                        onDoubleClick={e => {
+                                          e.stopPropagation();
+                                          setEditingMaterialId(String(f.id));
+                                        }}
+                                        title={`${f.name} (Doppio click per rinominare)`}
+                                      >
+                                        {displayName}
+                                      </div>
+                                    )}
                                     <div className="material-sub tabular-nums">
                                       <span className="material-type-pill">{meta.type}</span>
                                       {f.fileSize ? (
@@ -9163,7 +10216,124 @@ REGOLE TASSATIVE:
           onPaste={handleChatPaste}
         >
           {uiStyle === 'ide' && renderIdeDropOverlay('chat')}
-          <div className="ai-chat-panel">
+          <div
+            className={`ai-chat-panel ${isChatDropOver ? 'is-chat-drop-over' : ''}`}
+            onDragOver={e => {
+              const types = Array.from(e.dataTransfer.types || []);
+              const isChatAttach = types.includes('application/x-ws-chat-attach') || types.includes('application/x-ws-note-id') || types.includes('Files');
+              if (!isChatAttach || draggingIdePane) return;
+              e.preventDefault();
+              e.stopPropagation();
+              e.dataTransfer.dropEffect = 'copy';
+              if (!isChatDropOver) setIsChatDropOver(true);
+            }}
+            onDragLeave={e => {
+              if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+              setIsChatDropOver(false);
+            }}
+            onDrop={async e => {
+              if (draggingIdePane) return;
+              const attachRaw = e.dataTransfer.getData('application/x-ws-chat-attach');
+              const noteIdFallback = e.dataTransfer.getData('application/x-ws-note-id');
+              const hasFiles = e.dataTransfer.files && e.dataTransfer.files.length > 0;
+
+              if (!attachRaw && !noteIdFallback && !hasFiles) return;
+              e.preventDefault();
+              e.stopPropagation();
+              setIsChatDropOver(false);
+
+              if (attachRaw) {
+                try {
+                  const parsed = JSON.parse(attachRaw) as { kind: 'note' | 'material'; id: string; name: string };
+                  if (parsed.kind === 'material') {
+                    const mat = activeDisplayMaterials.find(m => String(m.id) === String(parsed.id));
+                    if (mat) {
+                      handleSelectMaterialForChat(mat);
+                      return;
+                    }
+                  } else if (parsed.kind === 'note') {
+                    const sourcePages = workspaceMode === 'shared' ? activeRoomPages : currentSubPages;
+                    const page = sourcePages.find(p => p.id === parsed.id);
+                    if (page) {
+                      const tmp = document.createElement('div');
+                      tmp.innerHTML = page.content || '';
+                      const plain = (tmp.innerText || tmp.textContent || '').trim();
+                      setAttachedFile({
+                        name: `📝 ${page.name}`,
+                        mimeType: 'text/plain',
+                        data: '',
+                        textData: plain || '(Nota vuota)'
+                      });
+                      showToast(`📎 Nota "${page.name}" allegata alla Chat AI!`);
+                      return;
+                    }
+                  }
+                } catch {
+                  // fallback below
+                }
+              }
+
+              if (noteIdFallback) {
+                const sourcePages = workspaceMode === 'shared' ? activeRoomPages : currentSubPages;
+                const page = sourcePages.find(p => p.id === noteIdFallback);
+                if (page) {
+                  const tmp = document.createElement('div');
+                  tmp.innerHTML = page.content || '';
+                  const plain = (tmp.innerText || tmp.textContent || '').trim();
+                  setAttachedFile({
+                    name: `📝 ${page.name}`,
+                    mimeType: 'text/plain',
+                    data: '',
+                    textData: plain || '(Nota vuota)'
+                  });
+                  showToast(`📎 Nota "${page.name}" allegata alla Chat AI!`);
+                  return;
+                }
+              }
+
+              if (hasFiles) {
+                const file = e.dataTransfer.files[0];
+                if (!file) return;
+                const ext = getStudyFileExt(file.name, file.type);
+                const reader = new FileReader();
+                reader.onload = async () => {
+                  const dataUrl = String(reader.result || '');
+                  if (ext === 'docx' || ext === 'pptx') {
+                    try {
+                      const parsed = await extractDocumentPreview(base64DataUrlToUint8Array(dataUrl), ext);
+                      setAttachedFile({
+                        name: `📄 ${file.name}`,
+                        mimeType: 'text/plain',
+                        data: '',
+                        textData: parsed.extractedText || ''
+                      });
+                      showToast(`📎 Documento "${file.name}" estratto e allegato alla Chat AI!`);
+                    } catch {
+                      showToast('Impossibile leggere il documento trascinato.', 'error');
+                    }
+                  } else {
+                    const rawB64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : '';
+                    setAttachedFile({
+                      name: file.name,
+                      mimeType: file.type || 'application/octet-stream',
+                      data: rawB64
+                    });
+                    showToast(`📎 "${file.name}" allegato alla Chat AI!`);
+                  }
+                };
+                reader.readAsDataURL(file);
+              }
+            }}
+          >
+            {isChatDropOver && (
+              <div className="chat-drop-overlay" aria-hidden="true">
+                <div className="chat-drop-card">
+                  <span>✦</span>
+                  <strong>Rilascia per allegare alla Chat AI</strong>
+                  <small>Appunti, Slide PPTX, DOCX, PDF o immagini</small>
+                </div>
+              </div>
+            )}
             {uiStyle === 'ide' ? (
               <>
                 {!ideGrid?.placements.chat.hideWindowHeader && (
@@ -11088,32 +12258,51 @@ REGOLE TASSATIVE:
             )}
 
             <div className="preview-modal-body">
-              {previewUrl ? (
-                previewMaterial.fileType === 'image' || previewMaterial.mimeType?.includes('image') ? (
-                  <img
-                    src={previewUrl}
-                    alt={previewMaterial.name}
-                    style={{ maxHeight: '100%', maxWidth: '100%', objectFit: 'contain' }}
-                  />
-                ) : (
-                  <object
-                    data={previewUrl}
-                    type="application/pdf"
-                    className="preview-modal-iframe"
-                    title={`Anteprima ${previewMaterial.name}`}
-                  >
-                    <iframe
-                      src={previewUrl}
+              {(() => {
+                const docExt =
+                  previewMaterial.fileType === 'docx' || previewMaterial.fileType === 'pptx'
+                    ? previewMaterial.fileType
+                    : getStudyFileExt(previewMaterial.fileName || previewMaterial.name, previewMaterial.mimeType || '');
+                if (docExt === 'docx' || docExt === 'pptx') {
+                  return (
+                    <DocumentSlidePreview
+                      material={previewMaterial}
+                      resolvedUrl={previewUrl || undefined}
+                      onAskAiAboutContent={handleAskAiAboutDocumentSnippet}
+                    />
+                  );
+                }
+                if (previewUrl) {
+                  if (previewMaterial.fileType === 'image' || previewMaterial.mimeType?.includes('image')) {
+                    return (
+                      <img
+                        src={previewUrl}
+                        alt={previewMaterial.name}
+                        style={{ maxHeight: '100%', maxWidth: '100%', objectFit: 'contain' }}
+                      />
+                    );
+                  }
+                  return (
+                    <object
+                      data={previewUrl}
+                      type="application/pdf"
                       className="preview-modal-iframe"
                       title={`Anteprima ${previewMaterial.name}`}
-                    />
-                  </object>
-                )
-              ) : (
-                <div style={{ color: 'var(--text-secondary)', padding: '30px', textAlign: 'center' }}>
-                  Caricamento anteprima non disponibile per questo file o formato.
-                </div>
-              )}
+                    >
+                      <iframe
+                        src={previewUrl}
+                        className="preview-modal-iframe"
+                        title={`Anteprima ${previewMaterial.name}`}
+                      />
+                    </object>
+                  );
+                }
+                return (
+                  <div style={{ color: 'var(--text-secondary)', padding: '30px', textAlign: 'center' }}>
+                    Caricamento anteprima non disponibile per questo file o formato.
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </div>
@@ -11169,7 +12358,7 @@ REGOLE TASSATIVE:
                 <input
                   type="file"
                   id="material-file-upload-input"
-                  accept=".pdf,.png,.jpg,.jpeg,.txt,.md,.doc,.docx"
+                  accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg,.txt,.md,.doc"
                   onChange={handleMaterialFileChange}
                   style={{ display: 'none' }}
                 />
@@ -11177,7 +12366,13 @@ REGOLE TASSATIVE:
                   {uploadingFile ? (
                     <div>
                       <div style={{ fontSize: '1.8rem', marginBottom: '6px' }}>
-                        {uploadingFile.fileType === 'pdf' ? '📄' : '🖼️'}
+                        {uploadingFile.fileType === 'pptx'
+                          ? '📊'
+                          : uploadingFile.fileType === 'docx'
+                            ? '📘'
+                            : uploadingFile.fileType === 'pdf'
+                              ? '📄'
+                              : '🖼️'}
                       </div>
                       <div style={{ color: 'var(--text-primary)', fontWeight: 600, fontSize: '0.9rem' }}>
                         {uploadingFile.originalName}
@@ -11190,10 +12385,10 @@ REGOLE TASSATIVE:
                     <div>
                       <div style={{ fontSize: '2rem', marginBottom: '6px' }}>📥</div>
                       <div style={{ color: 'var(--text-primary)', fontWeight: 600, fontSize: '0.88rem' }}>
-                        Clicca qui per selezionare un PDF, dispensa o immagine
+                        Clicca qui per selezionare un PDF, DOCX, PPTX o immagine
                       </div>
                       <div style={{ color: 'var(--text-secondary)', fontSize: '0.74rem', marginTop: '4px' }}>
-                        Supporta PDF, PNG, JPG, TXT (fino a 25MB)
+                        Supporta PDF, DOCX, PPTX, PNG, JPG, TXT (fino a 25MB) — puoi anche trascinare i file nell&apos;Explorer
                       </div>
                     </div>
                   )}
@@ -11358,6 +12553,14 @@ REGOLE TASSATIVE:
         onSelectFontFamily={handleSelectFontFamily}
         fontSize={fontSize}
         onSelectFontSize={handleSelectFontSize}
+        editorLineHeight={editorLineHeight}
+        onSelectEditorLineHeight={handleSelectEditorLineHeight}
+        aiResponseStyle={aiResponseStyle}
+        onSelectAiResponseStyle={handleSelectAiResponseStyle}
+        aiResponseLanguage={aiResponseLanguage}
+        onSelectAiResponseLanguage={handleSelectAiResponseLanguage}
+        studyDifficulty={studyDifficulty}
+        onSelectStudyDifficulty={handleSelectStudyDifficulty}
         showWeatherWidget={showWeatherWidget}
         onToggleShowWeatherWidget={handleToggleWeatherWidget}
         isSidebarCollapsed={isSidebarCollapsed}
@@ -11411,6 +12614,13 @@ REGOLE TASSATIVE:
         showToast={showToast}
       />
 
+      {/* MODALE PERSONALIZZAZIONE MATERIA (Colore + AI Tutor Prompt) */}
+      <SubjectCustomizeModal
+        subject={customizingSubject}
+        onClose={() => setCustomizingSubject(null)}
+        onSave={handleSaveSubjectMeta}
+      />
+
       {/* MODAL #1: FLASHCARD 3D & QUIZ VERIFICA ITS */}
       <StudyReviewModal
         isOpen={isStudyReviewOpen}
@@ -11427,6 +12637,8 @@ REGOLE TASSATIVE:
         isSharedMode={workspaceMode === 'shared'}
         apiKeys={apiKeys}
         selectedKeyIndex={selectedKeyIndex}
+        studyDifficulty={studyDifficulty}
+        aiResponseLanguage={aiResponseLanguage}
         onNotify={showToast}
       />
 
